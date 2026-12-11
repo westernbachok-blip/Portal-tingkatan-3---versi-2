@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-arabic: "Amiri", "Traditional Arabic", "Scheherazade New", serif;
+
+  --color-paper: #FBF8F1;
+  --color-parchment: #F4EFE4;
+  --color-folio: #FFFFFF;
+  --color-hairline: #E5DEC9;
+  --color-ink: #1F1D1A;
+  --color-muted: #625B4F;
+  --color-emerald-deep: #14532D;
+  --color-bronze: #92641E;
+  --color-crimson: #991B1B;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.font-arabic {
+  font-family: var(--font-arabic);
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
+.arabic-tashkeel-no-kern {
+  font-kerning: none;
+  font-variant-ligatures: none;
+  font-feature-settings: "calt" 0, "clig" 0, "liga" 0, "dlig" 0, "hlig" 0, "kern" 0, "dist" 0;
+}
+
+.arabic-base-shield {
+  -webkit-text-stroke: 0.75px #FFFFFF;
+  paint-order: stroke fill;
+}
+
+.arabic-base-shield-active {
+  -webkit-text-stroke: 0.75px #DBEAFE;
+  paint-order: stroke fill;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle paper grain atmosphere without obscuring legibility */
+.paper-surface {
+  background-color: #FBF8F1;
+  background-image: radial-gradient(rgba(146, 100, 30, 0.035) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* Balanced headline wrapping */
+.text-balance {
+  text-wrap: balance;
+}
+
+@keyframes moduleStageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.module-stage-enter {
+  animation: moduleStageEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes voiceWaveBar {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.voice-wave-bar {
+  transform-origin: center bottom;
+  animation: voiceWaveBar 780ms ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

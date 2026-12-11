@@ -1,0 +1,10 @@
+{
+  "name": "Portal Tingkatan 3 - versi 2",
+  "description": "Portal subjek tingkatan 3 sekolah Arab Kelantan",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
