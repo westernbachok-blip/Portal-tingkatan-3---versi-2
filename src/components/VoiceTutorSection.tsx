@@ -8,6 +8,8 @@ interface VoiceTutorSectionProps {
   subjectId?: SubjectId;
   lesson: Lesson;
   pageContext?: string;
+  contextSubtitle?: string;
+  contextTopicLabel?: string;
   selectedVoice: VoiceActorName;
   onChangeVoice: (voice: VoiceActorName) => void;
   onExecuteAgentAction?: (action: AgentClientAction) => void;
@@ -17,6 +19,8 @@ export const VoiceTutorSection: React.FC<VoiceTutorSectionProps> = ({
   subjectId = 'akhlak',
   lesson,
   pageContext,
+  contextSubtitle,
+  contextTopicLabel,
   selectedVoice,
   onChangeVoice,
   onExecuteAgentAction,
@@ -30,6 +34,8 @@ export const VoiceTutorSection: React.FC<VoiceTutorSectionProps> = ({
     muted,
     isSpeaking,
     isGeneratingVoice,
+    voiceProgressStatus,
+    voiceProgressPercent,
     error,
     permissionBlocked,
     transcripts,
@@ -69,7 +75,7 @@ export const VoiceTutorSection: React.FC<VoiceTutorSectionProps> = ({
             </div>
             <div>
               <p className="text-xs font-medium text-[#92641E]">
-                Perbualan Suara Masa Nyata · Bab {lesson.numberLabel}
+                {contextSubtitle ?? `Perbualan Suara Masa Nyata · Bab ${lesson.numberLabel}`}
               </p>
               <h4 className="font-display text-lg font-semibold text-[#1F1D1A]">
                 Bercakap Terus dengan {persona.name}
@@ -129,7 +135,7 @@ export const VoiceTutorSection: React.FC<VoiceTutorSectionProps> = ({
 
         <p className="text-sm leading-relaxed text-[#625B4F]">
           Mulakan sesi suara bersama <strong className="text-[#14532D]">{persona.name}</strong> untuk bertanya tentang{' '}
-          <strong className="text-[#1F1D1A]">{lesson.malayTitle}</strong> secara
+          <strong className="text-[#1F1D1A]">{contextTopicLabel ?? lesson.malayTitle}</strong> secara
           lisan, berlatih menyebut istilah Arab, atau meminta ujian soal jawab
           lisan.
         </p>
@@ -191,13 +197,15 @@ export const VoiceTutorSection: React.FC<VoiceTutorSectionProps> = ({
                 <span>Tamatkan Sesi</span>
               </button>
 
-              <span className="text-xs font-medium text-[#14532D] inline-flex items-center gap-1.5 ml-auto">
+              <span className="text-xs font-medium text-[#14532D] inline-flex items-center gap-1.5 ml-auto tabular-nums">
                 <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
                   {status === 'connecting'
                     ? 'Menyambung sesi suara...'
                     : isGeneratingVoice
-                    ? `Menjana suara jawapan ${persona.name}...`
+                    ? `${voiceProgressStatus || 'Sedang menjana audio suara...'} ${
+                        voiceProgressPercent ?? 0
+                      }%`
                     : isSpeaking
                     ? `${persona.name} sedang bercakap`
                     : !micActive
@@ -210,6 +218,17 @@ export const VoiceTutorSection: React.FC<VoiceTutorSectionProps> = ({
             </>
           )}
         </div>
+
+        {isGeneratingVoice && voiceProgressPercent !== null && (
+          <div className="space-y-1">
+            <div className="h-1.5 w-full rounded-full bg-[#E5DEC9] overflow-hidden">
+              <div
+                className="h-full bg-[#14532D] transition-[width] duration-200"
+                style={{ width: `${voiceProgressPercent}%` }}
+              />
+            </div>
+          </div>
+        )}
 
         {/* Quick voice prompts & typed input when live */}
         {status === 'live' && (
@@ -247,12 +266,34 @@ export const VoiceTutorSection: React.FC<VoiceTutorSectionProps> = ({
                     sendVoiceTextPrompt(
                       subjectId === 'nahu'
                         ? `Bacakan dan jelaskan satu bait Alfiyah Ibnu Malik atau contoh analisis I'rab utama untuk tajuk ${lesson.malayTitle}.`
+                        : subjectId === 'tauhid'
+                        ? `Bacakan dan jelaskan satu dalil naqli atau hujah aqli akidah utama untuk tajuk ${lesson.malayTitle}.`
+                        : subjectId === 'tafsir-ilmi'
+                        ? `Bacakan dan jelaskan satu ayat al-Quran serta fakta I'jaz 'Ilmi utama untuk tajuk ${lesson.malayTitle}.`
+                        : subjectId === 'tafsir-nasafi'
+                        ? `Bacakan dan jelaskan satu ayat daripada ${lesson.malayTitle} berserta rahsia balaghah (Asrar Balaghiyyah) menurut Tafsir al-Nasafi.`
+                        : subjectId === 'sirah'
+                        ? `Ceritakan secara ringkas ibrah sejarah atau akhlak teladan utama daripada tajuk ${lesson.malayTitle}.`
+                        : subjectId === 'feqah'
+                        ? `Bacakan dan jelaskan dalil serta hukum fiqh mazhab Syafi'i utama untuk tajuk ${lesson.malayTitle}.`
                         : `Bacakan dan jelaskan satu dalil al-Quran atau hadis utama untuk tajuk ${lesson.malayTitle}.`
                     )
                   }
                   className="rounded-lg border border-[#E5DEC9] bg-[#FBF8F1] px-3 py-1.5 text-xs font-medium text-[#1F1D1A] hover:border-[#14532D] cursor-pointer"
                 >
-                  {subjectId === 'nahu' ? "Dengar Nazam & I'rab" : 'Dengar dalil utama'}
+                  {subjectId === 'nahu'
+                    ? "Dengar Nazam & I'rab"
+                    : subjectId === 'tauhid'
+                    ? 'Dengar Dalil & Hujah'
+                    : subjectId === 'tafsir-ilmi'
+                    ? "Dengar Ayat & I'jaz 'Ilmi"
+                    : subjectId === 'tafsir-nasafi'
+                    ? 'Dengar Ayat & Balaghah'
+                    : subjectId === 'sirah'
+                    ? 'Dengar Ibrah & Dalil'
+                    : subjectId === 'feqah'
+                    ? 'Dengar Dalil & Hukum'
+                    : 'Dengar dalil utama'}
                 </button>
               </div>
             </div>

@@ -20,7 +20,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { getLessonForSubject, getLessonsForSubject } from '../data/curriculum';
+import { getBookMetadata, getLessonForSubject, getLessonsForSubject } from '../data/curriculum';
 import { useLiveVoiceTutor, type VoiceActorName } from '../hooks/useLiveVoiceTutor';
 import type {
   AgentClientAction,
@@ -35,22 +35,24 @@ import {
   base64WavToBlob,
   buildFloat32WordTimeline,
   buildPcmCalibratedWordTimeline,
-  computeSpeakCacheKey,
-  getCachedLessonAudio,
-  getCachedSpeakAudio,
   parseWavPcmMeta,
-  saveCachedLessonAudio,
-  saveCachedSpeakAudio,
   sliceWavWithMeta,
   type LessonReadLang,
 } from '../utils/audioCache';
+import {
+  fetchLessonAudioStream,
+  fetchQuranRecitationStream,
+  fetchSpeakAudioStream,
+} from '../utils/audioStreamClient';
 import {
   buildSentenceWordTimeline,
   splitArabicIntoSentences,
   tokenizeWords,
 } from '../utils/lessonSpeechScript';
 import {
-  parseQuranReference,
+  extractQuranVersesFromText,
+  getOnlineQuranMp3Url,
+  parseQuranReferences,
   type QuranReference,
 } from '../utils/quranReference';
 import {
@@ -97,7 +99,20 @@ function getViewLabels(subjectId: SubjectId): Record<AppView, string> {
   return {
     portal: 'Portal Tingkatan 3',
     home: 'Halaman Utama',
-    fihris: subjectId === 'nahu' ? 'Kandungan (10 Bab)' : 'Kandungan (15 Bab)',
+    fihris:
+      subjectId === 'nahu'
+        ? 'Kandungan (10 Bab)'
+        : subjectId === 'tauhid'
+        ? 'Kandungan (7 Bab)'
+        : subjectId === 'tafsir-ilmi'
+        ? 'Kandungan (10 Topik)'
+        : subjectId === 'tafsir-nasafi'
+        ? 'Kandungan (38 Pelajaran)'
+        : subjectId === 'sirah'
+        ? 'Kandungan (17 Pelajaran)'
+        : subjectId === 'feqah'
+        ? 'Kandungan (11 Pelajaran)'
+        : 'Kandungan (15 Bab)',
     lesson: 'Ruang Bacaan Pelajaran',
     exercises: 'Bank Latihan Buku Teks',
     quiz: 'Kad Imbas & Kuiz Kendiri',
@@ -107,9 +122,38 @@ function getViewLabels(subjectId: SubjectId): Record<AppView, string> {
 
 function getModuleLabels(subjectId: SubjectId): Record<LessonModuleTab, string> {
   return {
-    teks: subjectId === 'nahu' ? 'Modul 1: Teks & Kaidah' : 'Modul 1: Teks & Kosa Kata',
-    dalil: subjectId === 'nahu' ? "Modul 2: Nazam & I'rab" : 'Modul 2: Dalil & Pengajaran',
-    latihan: subjectId === 'nahu' ? 'Modul 3: Latihan & Tatbiqat' : 'Modul 3: Latihan Kitab',
+    teks:
+      subjectId === 'nahu'
+        ? 'Modul 1: Teks & Kaidah'
+        : subjectId === 'tauhid'
+        ? 'Modul 1: Teks & Huraian'
+        : subjectId === 'tafsir-ilmi' || subjectId === 'tafsir-nasafi'
+        ? 'Modul 1: Teks & Mufradat'
+        : subjectId === 'sirah'
+        ? 'Modul 1: Teks & Peristiwa'
+        : subjectId === 'feqah'
+        ? 'Modul 1: Teks & Hukum'
+        : 'Modul 1: Teks & Kosa Kata',
+    dalil:
+      subjectId === 'nahu'
+        ? "Modul 2: Nazam & I'rab"
+        : subjectId === 'tauhid'
+        ? 'Modul 2: Dalil & Syarah'
+        : subjectId === 'tafsir-ilmi'
+        ? "Modul 2: Dalil & I'jaz"
+        : subjectId === 'tafsir-nasafi'
+        ? 'Modul 2: Ayat & Asrar'
+        : subjectId === 'sirah'
+        ? 'Modul 2: Dalil & Ibrah'
+        : subjectId === 'feqah'
+        ? 'Modul 2: Dalil & Hujah'
+        : 'Modul 2: Dalil & Pengajaran',
+    latihan:
+      subjectId === 'nahu'
+        ? 'Modul 3: Latihan & Tatbiqat'
+        : subjectId === 'tauhid'
+        ? 'Modul 3: Latihan & Exam'
+        : 'Modul 3: Latihan Kitab',
     kuiz: 'Modul 4: Kad & Kuiz',
     tutor: 'Modul 5: Tutor & Suara',
   };
@@ -183,6 +227,9 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
   // Audio playback & Loading % progress state
   const [readingLoading, setReadingLoading] = useState(false);
   const [readingPercent, setReadingPercent] = useState<number | null>(null);
+  const [readingStatus, setReadingStatus] = useState<string>(
+    'Sedang menyediakan audio...'
+  );
   const [readingLabel, setReadingLabel] = useState<string | null>(null);
   const [readingLang, setReadingLang] = useState<LessonReadLang | null>(null);
   const [readingDownloadUrl, setReadingDownloadUrl] = useState<string | null>(null);
@@ -201,12 +248,9 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
     loadingStatus: string;
     loadingPercent: number | null;
   }>({
-    loadingStatus: 'Menjana audio suara...',
+    loadingStatus: 'Sedang menjana audio suara...',
     loadingPercent: 0,
   });
-  const standaloneAudioCacheRef = useRef<
-    Map<string, { base64Wav: string; timings: ReadingSyncChunk[] }>
-  >(new Map());
   const quranRecitationCacheRef = useRef<
     Map<
       string,
@@ -216,6 +260,7 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
           verseKey: string;
           ayahNumber: number;
           text: string;
+          mp3Url?: string;
           audioMp3Base64: string;
           wordTimings?: Array<{
             wordIdx: number;
@@ -266,18 +311,6 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
     }
   };
 
-  const blobToBase64 = (blob: Blob): Promise<string> =>
-    new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const res = typeof reader.result === 'string' ? reader.result : '';
-        const idx = res.indexOf(',');
-        resolve(idx >= 0 ? res.slice(idx + 1) : res);
-      };
-      reader.onerror = () => reject(new Error('Gagal membaca fail audio.'));
-      reader.readAsDataURL(blob);
-    });
-
   const persona = useMemo(() => getTeacherPersona(selectedVoice), [selectedVoice]);
   const subjectLessons = useMemo(
     () => getLessonsForSubject(subjectId),
@@ -306,25 +339,98 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
     setError(null);
   }, [subjectId]);
 
+  useEffect(() => {
+    setHoverOpen(false);
+    setHoverDismissed(false);
+  }, [activeView, subjectId, currentLessonId, activeModuleTab]);
+
+  const bookMeta = useMemo(() => getBookMetadata(subjectId), [subjectId]);
+  const subjectDisplayName =
+    subjectId === 'nahu'
+      ? 'Nahu'
+      : subjectId === 'tauhid'
+      ? 'Tauhid'
+      : subjectId === 'tafsir-ilmi'
+      ? 'Tafsir Ilmi'
+      : subjectId === 'tafsir-nasafi'
+      ? 'Tafsir Nasafi'
+      : subjectId === 'sirah'
+      ? 'Sirah Nabawiah'
+      : subjectId === 'feqah'
+      ? 'Feqah'
+      : 'Akhlak';
+
   const pageContext = useMemo(() => {
     const viewName = viewLabels[activeView];
+    if (activeView === 'portal') {
+      return "Pelajar sedang berada di halaman utama Portal Tingkatan 3 Yayasan Islam Kelantan (YIK). Skrin ini memaparkan kulit 7 buah kitab teks rasmi Tingkatan 3 yang aktif sepenuhnya: Akhlak (Silsilah Durus al-Akhlaq), Nahu (Taudhih al-Nahwi), Sirah Nabawiah (Al-Sirah al-Nabawiyyah Juzuk 3), Tauhid (Ilmu Tauhid & Firaq Islamiyyah), Feqah (Taqrib Fath al-Qarib fi al-Fiqh al-Shafi'i), Tafsir Nasafi (Taysir Tafsir al-Nasafi Juzuk 'Amma), dan Tafsir Ilmi (Al-Tafsir al-'Ilmi).";
+    }
     const bookLabel =
       subjectId === 'nahu'
         ? 'Kitab Taudhih al-Nahwi (Nahu Tingkatan 3)'
+        : subjectId === 'tauhid'
+        ? 'Kitab Ilmu Tauhid & Firaq Islamiyyah (Tauhid Tingkatan 3)'
+        : subjectId === 'tafsir-ilmi'
+        ? "Kitab Al-Tafsir al-'Ilmi (Tafsir Ilmi Tingkatan 3)"
+        : subjectId === 'tafsir-nasafi'
+        ? "Kitab Taysir Tafsir al-Nasafi Juzuk 'Amma (Tafsir Nasafi Tingkatan 3)"
+        : subjectId === 'sirah'
+        ? 'Kitab Al-Sirah al-Nabawiyyah Juzuk 3 (Sirah Tingkatan 3)'
+        : subjectId === 'feqah'
+        ? "Kitab Taqrib Fath al-Qarib fi al-Fiqh al-Shafi'i (Feqah Tingkatan 3)"
         : 'Kitab Silsilah Durus al-Akhlaq (Akhlak Tingkatan 3)';
-    if (activeView === 'lesson') {
-      return `Pelajar sedang berada di ${bookLabel} — ${viewName} (${moduleLabels[activeModuleTab]}) bagi Bab ${lesson.numberLabel}: ${lesson.malayTitle} (${lesson.arabicTitle}).`;
+    if (activeView === 'home') {
+      return `Pelajar baru memilih subjek ${subjectDisplayName} dan sedang berada di halaman Halaman Utama ${bookLabel} (memaparkan kulit kitab, sinopsis, kad kemajuan pelajar, dan pautan ke Muqaddimah, Kandungan, Latihan & Kuiz).`;
     }
-    return `Pelajar sedang berada di ${bookLabel} halaman "${viewName}". Bab semasa yang sedang aktif/terakhir dibuka ialah Bab ${lesson.numberLabel}: ${lesson.malayTitle} (${lesson.arabicTitle}).`;
-  }, [activeView, activeModuleTab, lesson, subjectId, viewLabels, moduleLabels]);
+    if (activeView === 'fihris') {
+      return `Pelajar sedang berada di halaman "${viewName}" bagi subjek ${subjectDisplayName} (${bookLabel}) yang menyenaraikan semua bab dan subtopik.`;
+    }
+    if (activeView === 'exercises') {
+      return `Pelajar sedang berada di halaman "${viewName}" bagi subjek ${subjectDisplayName} (${bookLabel}). Bab rujukan semasa ialah Bab ${lesson.numberLabel}: ${lesson.malayTitle}.`;
+    }
+    if (activeView === 'quiz') {
+      return `Pelajar sedang berada di halaman "${viewName}" bagi subjek ${subjectDisplayName} (${bookLabel}).`;
+    }
+    if (activeView === 'progress') {
+      return `Pelajar sedang berada di halaman "${viewName}" bagi subjek ${subjectDisplayName} (${bookLabel}).`;
+    }
+    return `Pelajar sedang berada di ${bookLabel} — ${viewName} (${moduleLabels[activeModuleTab]}) bagi Bab ${lesson.numberLabel}: ${lesson.malayTitle} (${lesson.arabicTitle}).`;
+  }, [activeView, activeModuleTab, lesson, subjectId, subjectDisplayName, viewLabels, moduleLabels]);
 
   const shortContextLabel = useMemo(() => {
-    const prefix = subjectId === 'nahu' ? 'Nahu · ' : '';
-    if (activeView === 'lesson') {
-      return `${prefix}Bab ${lesson.numberLabel} · ${lesson.malayTitle}`;
+    if (activeView === 'portal') {
+      return 'Portal Tingkatan 3 · 7 Kitab';
     }
-    return `${prefix}${viewLabels[activeView]} · Bab ${lesson.numberLabel}`;
-  }, [activeView, lesson, subjectId, viewLabels]);
+    if (activeView === 'lesson') {
+      return `${subjectDisplayName} · Bab ${lesson.numberLabel} · ${lesson.malayTitle}`;
+    }
+    if (activeView === 'home') {
+      return `${subjectDisplayName} · Halaman Utama`;
+    }
+    return `${subjectDisplayName} · ${viewLabels[activeView]}`;
+  }, [activeView, lesson, subjectDisplayName, viewLabels]);
+
+  const hoverArabicSubtitle = useMemo(() => {
+    if (activeView === 'portal') {
+      return 'بَوَّابَةُ السَّنَةِ الثَّالِثَةِ · ٧ كُتُبٍ';
+    }
+    if (activeView === 'home') {
+      return bookMeta.arabicSeriesTitle;
+    }
+    if (activeView === 'fihris') {
+      return 'فِهْرِسُ الكِتَابِ';
+    }
+    if (activeView === 'exercises') {
+      return 'الأَسْئِلَةُ وَالتَّمْرِيْنَاتُ';
+    }
+    if (activeView === 'quiz') {
+      return 'المُرَاجَعَةُ وَالاِخْتِبَارُ';
+    }
+    if (activeView === 'progress') {
+      return 'سِجِلُّ التَّقَدُّمِ';
+    }
+    return lesson.arabicTitle;
+  }, [activeView, bookMeta.arabicSeriesTitle, lesson.arabicTitle]);
 
   const liveVoice = useLiveVoiceTutor({
     subjectId,
@@ -377,6 +483,7 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
     setIsTtsPlaying(false);
     setReadingLoading(false);
     setReadingPercent(null);
+    setReadingStatus('Sedang menyediakan audio...');
     setReadingLabel(null);
     setReadingLang(null);
     setReadingDownloadUrl(null);
@@ -420,116 +527,9 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
     setHoverDismissed(true);
   };
 
-  const fetchSpeakAudioWithProgress = async (
-    text: string,
-    voice: VoiceActorName,
-    splitSentences: boolean,
-    sessionId: number,
-    onProgress: (pct: number, status: string) => void
-  ): Promise<{
-    audioWavBase64: string;
-    timings: ReadingSyncChunk[];
-    cached: boolean;
-  }> => {
-    onProgress(10, 'Menjana suara bacaan...');
-    const res = await fetch('/api/tutor/speak', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        text,
-        voice,
-        splitSentences,
-        stream: true,
-      }),
-    });
-
-    if (playbackSessionRef.current !== sessionId) {
-      throw new Error('SESSION_ABORTED');
-    }
-
-    const contentType = res.headers.get('content-type') || '';
-    if (!contentType.includes('text/event-stream') || !res.body) {
-      const data = (await res.json()) as {
-        audioWavBase64?: string;
-        timings?: ReadingSyncChunk[];
-        cached?: boolean;
-        error?: string;
-      };
-      if (!res.ok || !data.audioWavBase64) {
-        throw new Error(data.error || `Gagal menjana suara ${persona.name}.`);
-      }
-      onProgress(100, data.cached ? 'Fail audio tersimpan' : 'Penjanaan selesai');
-      return {
-        audioWavBase64: data.audioWavBase64,
-        timings: Array.isArray(data.timings) ? data.timings : [],
-        cached: Boolean(data.cached),
-      };
-    }
-
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-    let finalResult: {
-      audioWavBase64: string;
-      timings: ReadingSyncChunk[];
-      cached: boolean;
-    } | null = null;
-
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      if (playbackSessionRef.current !== sessionId) {
-        void reader.cancel();
-        throw new Error('SESSION_ABORTED');
-      }
-      buffer += decoder.decode(value, { stream: true });
-      const blocks = buffer.split('\n\n');
-      buffer = blocks.pop() ?? '';
-
-      for (const block of blocks) {
-        const dataLine = block.split('\n').find((l) => l.startsWith('data: '));
-        if (!dataLine) continue;
-        const jsonStr = dataLine.slice(6).trim();
-        if (!jsonStr) continue;
-        const evt = JSON.parse(jsonStr) as {
-          type?: string;
-          percent?: number;
-          status?: string;
-          audioWavBase64?: string;
-          timings?: ReadingSyncChunk[];
-          cached?: boolean;
-          error?: string;
-        };
-        if (evt.type === 'progress' && typeof evt.percent === 'number') {
-          onProgress(
-            evt.percent,
-            evt.status || 'Menjana audio suara...'
-          );
-        } else if (evt.type === 'error') {
-          throw new Error(evt.error || `Gagal menjana suara ${persona.name}.`);
-        } else if (evt.type === 'complete' && evt.audioWavBase64) {
-          onProgress(
-            100,
-            evt.status || (evt.cached ? 'Audio tersimpan sedia' : 'Penjanaan selesai')
-          );
-          finalResult = {
-            audioWavBase64: evt.audioWavBase64,
-            timings: Array.isArray(evt.timings) ? evt.timings : [],
-            cached: Boolean(evt.cached),
-          };
-        }
-      }
-    }
-
-    if (!finalResult) {
-      throw new Error(`Penjanaan suara ${persona.name} tidak selesai.`);
-    }
-    return finalResult;
-  };
-
   /**
-   * Speaks any standalone Arabic text sentence-by-sentence in the Arabic reading popup,
-   * opening existing audio from RAM -> IndexedDB -> Server disk automatically.
+   * Speaks any standalone Arabic or Malay text sentence-by-sentence in the reading popup,
+   * opening existing audio from RAM -> IndexedDB -> Server disk automatically while reporting live % progress.
    */
   const playArabicSentencesPopup = async (
     rawText: string,
@@ -554,11 +554,12 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
     if (msgId) setSpeakingMsgId(msgId);
     setReadingLabel(titleLabel);
     setReadingLoading(true);
-    setReadingPercent(10);
+    setReadingPercent(5);
+    setReadingStatus('Sedang menyemak simpanan audio...');
 
     popupStatusMetaRef.current = {
-      loadingStatus: 'Menyemak simpanan audio...',
-      loadingPercent: 10,
+      loadingStatus: 'Sedang menyemak simpanan audio...',
+      loadingPercent: 5,
     };
 
     emitPopupState({
@@ -581,88 +582,29 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
     }
 
     try {
-      const speakKey = await computeSpeakCacheKey(selectedVoice, cleanInput);
-      let cachedAudio = standaloneAudioCacheRef.current.get(speakKey);
-      if (
-        cachedAudio &&
-        (!Array.isArray(cachedAudio.timings) ||
-          cachedAudio.timings.length === 0 ||
-          cachedAudio.timings.some((t) => t.alignedVersion !== 3))
-      ) {
-        cachedAudio = undefined;
-      }
-
-      if (cachedAudio) {
-        setReadingPercent(100);
-        updatePopupStatusMeta({
-          loadingStatus: 'Dibuka daripada memori',
-          loadingPercent: 100,
-        });
-      }
-
-      if (!cachedAudio) {
-        const localEntry = await getCachedSpeakAudio(speakKey);
-        if (playbackSessionRef.current !== sessionId) return;
-        const localValidV3 =
-          localEntry?.blob &&
-          Array.isArray(localEntry.timings) &&
-          localEntry.timings.length > 0 &&
-          localEntry.timings.every((t) => t.alignedVersion === 3);
-
-        if (localValidV3 && localEntry?.blob) {
-          updatePopupStatusMeta({
-            loadingStatus: 'Membuka fail tersimpan...',
-            loadingPercent: 75,
-          });
-          const base64Wav = await blobToBase64(localEntry.blob);
-          if (playbackSessionRef.current !== sessionId) return;
-          cachedAudio = {
-            base64Wav,
-            timings: localEntry.timings!,
-          };
-          standaloneAudioCacheRef.current.set(speakKey, cachedAudio);
-          setReadingPercent(100);
-          updatePopupStatusMeta({
-            loadingStatus: 'Fail tersimpan sedia',
-            loadingPercent: 100,
-          });
-        }
-      }
-
-      if (!cachedAudio) {
-        const generated = await fetchSpeakAudioWithProgress(
-          cleanInput,
-          selectedVoice,
-          true,
-          sessionId,
-          (pct, status) => {
-            if (playbackSessionRef.current === sessionId) {
-              setReadingPercent(pct);
-              updatePopupStatusMeta({
-                loadingStatus: status,
-                loadingPercent: pct,
-              });
-            }
+      const generated = await fetchSpeakAudioStream({
+        text: cleanInput,
+        voice: selectedVoice,
+        splitSentences: true,
+        isCancelled: () => playbackSessionRef.current !== sessionId,
+        onProgress: (pct, status) => {
+          if (playbackSessionRef.current === sessionId) {
+            setReadingPercent(pct);
+            setReadingStatus(status);
+            updatePopupStatusMeta({
+              loadingStatus: status,
+              loadingPercent: pct,
+            });
           }
-        );
-        if (playbackSessionRef.current !== sessionId) return;
-
-        cachedAudio = {
-          base64Wav: generated.audioWavBase64,
-          timings: generated.timings,
-        };
-        standaloneAudioCacheRef.current.set(speakKey, cachedAudio);
-
-        const saveBlob = base64WavToBlob(generated.audioWavBase64);
-        await saveCachedSpeakAudio(
-          speakKey,
-          selectedVoice,
-          saveBlob,
-          generated.timings
-        );
-      }
+        },
+      });
 
       if (playbackSessionRef.current !== sessionId) return;
+
+      const cachedAudio = {
+        base64Wav: generated.audioWavBase64,
+        timings: generated.timings,
+      };
 
       const blob = base64WavToBlob(cachedAudio.base64Wav);
       const masterBuffer = await blob.arrayBuffer();
@@ -861,10 +803,15 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
    * inside the iPad-style Arabic reading popup with live download % and RMS word sync.
    */
   const playQuranRecitationPopup = async (
-    quranRef: QuranReference,
+    quranRefs: QuranReference[],
     fallbackText: string,
     titleLabel: string
   ) => {
+    if (quranRefs.length === 0) {
+      await playArabicSentencesPopup(fallbackText, titleLabel);
+      return;
+    }
+
     if (liveVoice.status !== 'idle') {
       liveVoice.stopSession();
     }
@@ -872,16 +819,23 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
 
     const sessionId = playbackSessionRef.current;
     const reciterDefault = 'Syeikh Mishary Rashid Alafasy';
-    const totalAyahs = quranRef.ayahEnd - quranRef.ayahStart + 1;
+    const totalAyahs = quranRefs.reduce(
+      (sum, r) => sum + Math.max(1, r.ayahEnd - r.ayahStart + 1),
+      0
+    );
+    const firstRef = quranRefs[0];
+    const firstMp3Url = getOnlineQuranMp3Url(firstRef.surah, firstRef.ayahStart);
+    const firstVerseKey = `${firstRef.surah}:${firstRef.ayahStart}`;
 
     setError(null);
     setReadingLabel(titleLabel);
     setReadingLoading(true);
-    setReadingPercent(10);
+    setReadingPercent(8);
+    setReadingStatus('Sedang menghubungi pelayan Al-Quran...');
 
     popupStatusMetaRef.current = {
-      loadingStatus: 'Memuat turun bacaan Qari...',
-      loadingPercent: 10,
+      loadingStatus: 'Sedang menghubungi pelayan Al-Quran...',
+      loadingPercent: 8,
     };
 
     emitPopupState({
@@ -894,6 +848,8 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
       isLoadingAudio: true,
       reciterName: reciterDefault,
       titleLabel,
+      onlineMp3Url: firstMp3Url,
+      quranVerseKey: firstVerseKey,
     });
 
     if (popupControlsRef) {
@@ -905,11 +861,14 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
     }
 
     try {
-      const cacheKey = `${quranRef.surah}:${quranRef.ayahStart}-${quranRef.ayahEnd}`;
+      const cacheKey = quranRefs
+        .map((r) => `${r.surah}:${r.ayahStart}-${r.ayahEnd}`)
+        .join(',');
       let payload = quranRecitationCacheRef.current.get(cacheKey);
 
       if (payload) {
         setReadingPercent(100);
+        setReadingStatus('Bacaan Qari sedia');
         updatePopupStatusMeta({
           loadingStatus: 'Bacaan Qari sedia',
           loadingPercent: 100,
@@ -917,108 +876,22 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
       }
 
       if (!payload) {
-        const res = await fetch(
-          `/api/quran/recitation?surah=${quranRef.surah}&ayahStart=${quranRef.ayahStart}&ayahEnd=${quranRef.ayahEnd}&stream=1`
-        );
+        const fetched = await fetchQuranRecitationStream({
+          quranRefs,
+          isCancelled: () => playbackSessionRef.current !== sessionId,
+          onProgress: (pct, status) => {
+            if (playbackSessionRef.current === sessionId) {
+              setReadingPercent(pct);
+              setReadingStatus(status);
+              updatePopupStatusMeta({
+                loadingStatus: status,
+                loadingPercent: pct,
+              });
+            }
+          },
+        });
         if (playbackSessionRef.current !== sessionId) return;
-
-        const contentType = res.headers.get('content-type') || '';
-        let parsedPayload: {
-          reciterName?: string;
-          verses?: Array<{
-            verseKey: string;
-            ayahNumber: number;
-            text: string;
-            audioMp3Base64: string;
-            wordTimings?: Array<{
-              wordIdx: number;
-              word: string;
-              startSec: number;
-              endSec: number;
-            }>;
-          }>;
-          error?: string;
-        } | null = null;
-
-        if (contentType.includes('text/event-stream') && res.body) {
-          const reader = res.body.getReader();
-          const decoder = new TextDecoder();
-          let buffer = '';
-
-          while (true) {
-            const { value, done } = await reader.read();
-            if (done) break;
-            if (playbackSessionRef.current !== sessionId) {
-              void reader.cancel();
-              return;
-            }
-            buffer += decoder.decode(value, { stream: true });
-            const blocks = buffer.split('\n\n');
-            buffer = blocks.pop() ?? '';
-            for (const block of blocks) {
-              const dataLine = block
-                .split('\n')
-                .find((l) => l.startsWith('data: '));
-              if (!dataLine) continue;
-              const jsonStr = dataLine.slice(6).trim();
-              if (!jsonStr) continue;
-              const evt = JSON.parse(jsonStr) as {
-                type?: string;
-                percent?: number;
-                status?: string;
-                reciterName?: string;
-                verses?: Array<{
-                  verseKey: string;
-                  ayahNumber: number;
-                  text: string;
-                  audioMp3Base64: string;
-                  wordTimings?: Array<{
-                    wordIdx: number;
-                    word: string;
-                    startSec: number;
-                    endSec: number;
-                  }>;
-                }>;
-                error?: string;
-              };
-              if (evt.type === 'progress' && typeof evt.percent === 'number') {
-                setReadingPercent(evt.percent);
-                updatePopupStatusMeta({
-                  loadingStatus: evt.status || 'Memuat turun bacaan Qari...',
-                  loadingPercent: evt.percent,
-                });
-              } else if (evt.type === 'error') {
-                throw new Error(evt.error || 'Gagal memuat turun bacaan Qari.');
-              } else if (evt.type === 'complete') {
-                setReadingPercent(100);
-                updatePopupStatusMeta({
-                  loadingStatus: evt.status || 'Bacaan Qari sedia',
-                  loadingPercent: 100,
-                });
-                parsedPayload = evt;
-              }
-            }
-          }
-        } else {
-          parsedPayload = (await res.json()) as typeof parsedPayload;
-        }
-
-        if (
-          !res.ok ||
-          !parsedPayload ||
-          !Array.isArray(parsedPayload.verses) ||
-          parsedPayload.verses.length === 0
-        ) {
-          throw new Error(
-            parsedPayload?.error ||
-              'Gagal mendapatkan bacaan Al-Quran dalam talian.'
-          );
-        }
-
-        payload = {
-          reciterName: parsedPayload.reciterName || reciterDefault,
-          verses: parsedPayload.verses,
-        };
+        payload = fetched;
         quranRecitationCacheRef.current.set(cacheKey, payload);
       }
 
@@ -1071,7 +944,18 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
             }
           }
 
+          const [parsedS, parsedA] = String(v.verseKey || '')
+            .split(':')
+            .map(Number);
+          const resolvedMp3Url =
+            v.mp3Url ||
+            (Number.isFinite(parsedS) && Number.isFinite(parsedA)
+              ? getOnlineQuranMp3Url(parsedS, parsedA)
+              : firstMp3Url);
+
           return {
+            verseKey: v.verseKey,
+            mp3Url: resolvedMp3Url,
             displayText,
             mp3Bytes: bytes,
             wordTimings,
@@ -1119,6 +1003,8 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
           isLoadingAudio: false,
           reciterName,
           titleLabel,
+          onlineMp3Url: verseItem.mp3Url,
+          quranVerseKey: verseItem.verseKey,
         });
 
         if (popupControlsRef) {
@@ -1147,6 +1033,8 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
             isLoadingAudio: false,
             reciterName,
             titleLabel,
+            onlineMp3Url: verseItem.mp3Url,
+            quranVerseKey: verseItem.verseKey,
           });
 
           pauseTimerRef.current = window.setTimeout(() => {
@@ -1204,6 +1092,8 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
               isLoadingAudio: false,
               reciterName,
               titleLabel,
+              onlineMp3Url: verseItem.mp3Url,
+              quranVerseKey: verseItem.verseKey,
             });
           }
 
@@ -1246,12 +1136,37 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
     if (!arabicSpeakRequest) return;
     const label =
       arabicSpeakRequest.titleLabel ?? `Bacaan Arab · Bab ${lesson.numberLabel}`;
-    const quranRef = arabicSpeakRequest.quranSource
-      ? parseQuranReference(arabicSpeakRequest.quranSource)
-      : null;
+    const explicitRefs = arabicSpeakRequest.quranSource
+      ? parseQuranReferences(arabicSpeakRequest.quranSource)
+      : [];
+    const extracted = extractQuranVersesFromText(
+      arabicSpeakRequest.text,
+      arabicSpeakRequest.quranSource
+    );
+    const trimmedReq = arabicSpeakRequest.text.trim();
+    const isPureBracketedQuran =
+      trimmedReq.startsWith('﴿') &&
+      trimmedReq.endsWith('﴾') &&
+      trimmedReq.indexOf('﴿', 1) === -1;
 
-    if (quranRef) {
-      void playQuranRecitationPopup(quranRef, arabicSpeakRequest.text, label);
+    if (explicitRefs.length > 0) {
+      void playQuranRecitationPopup(explicitRefs, arabicSpeakRequest.text, label);
+      return;
+    }
+
+    if (
+      extracted.length > 0 &&
+      (Boolean(arabicSpeakRequest.quranSource) || isPureBracketedQuran)
+    ) {
+      void playQuranRecitationPopup(
+        extracted.map((v) => ({
+          surah: v.surah,
+          ayahStart: v.ayahStart,
+          ayahEnd: v.ayahEnd,
+        })),
+        arabicSpeakRequest.text,
+        label
+      );
       return;
     }
 
@@ -1272,62 +1187,32 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
     const sessionId = playbackSessionRef.current;
     setError(null);
     setReadingLoading(true);
-    setReadingPercent(15);
+    setReadingPercent(5);
+    setReadingStatus('Sedang menyemak simpanan audio...');
     setReadingLabel(label);
     if (msgId) {
       setSpeakingMsgId(msgId);
     }
 
     try {
-      const normalizedText = text
-        .replace(/[*_`#]/g, '')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, 1800);
-      const speakKey = await computeSpeakCacheKey(selectedVoice, normalizedText);
-      let base64Wav = standaloneAudioCacheRef.current.get(speakKey)?.base64Wav;
-
-      if (!base64Wav) {
-        const localEntry = await getCachedSpeakAudio(speakKey);
-        if (playbackSessionRef.current !== sessionId) return;
-        if (localEntry?.blob) {
-          base64Wav = await blobToBase64(localEntry.blob);
-          standaloneAudioCacheRef.current.set(speakKey, {
-            base64Wav,
-            timings: [],
-          });
-        }
-      }
-
-      if (!base64Wav) {
-        const generated = await fetchSpeakAudioWithProgress(
-          normalizedText,
-          selectedVoice,
-          false,
-          sessionId,
-          (pct) => {
-            if (playbackSessionRef.current === sessionId) {
-              setReadingPercent(pct);
-            }
+      const generated = await fetchSpeakAudioStream({
+        text,
+        voice: selectedVoice,
+        splitSentences: false,
+        isCancelled: () => playbackSessionRef.current !== sessionId,
+        onProgress: (pct, status) => {
+          if (playbackSessionRef.current === sessionId) {
+            setReadingPercent(pct);
+            setReadingStatus(status);
           }
-        );
-        if (playbackSessionRef.current !== sessionId) return;
-        base64Wav = generated.audioWavBase64;
-        standaloneAudioCacheRef.current.set(speakKey, {
-          base64Wav,
-          timings: [],
-        });
-        await saveCachedSpeakAudio(
-          speakKey,
-          selectedVoice,
-          base64WavToBlob(base64Wav)
-        );
-      }
+        },
+      });
 
-      if (playbackSessionRef.current !== sessionId || !base64Wav) return;
+      if (playbackSessionRef.current !== sessionId || !generated.audioWavBase64) return;
 
       setReadingPercent(100);
-      const audio = new Audio(`data:audio/wav;base64,${base64Wav}`);
+      setReadingStatus('Audio sedia dimainkan');
+      const audio = new Audio(`data:audio/wav;base64,${generated.audioWavBase64}`);
       audioRef.current = audio;
       setIsTtsPlaying(true);
       audio.onended = () => {
@@ -1355,106 +1240,6 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
     }
   };
 
-  const fetchLessonAudioWithProgress = async (
-    targetSubjectId: SubjectId,
-    lessonId: number,
-    voice: VoiceActorName,
-    lang: LessonReadLang,
-    onProgress?: (percent: number) => void
-  ): Promise<{
-    audioWavBase64: string;
-    timings: ReadingSyncChunk[];
-    cached: boolean;
-  }> => {
-    setReadingPercent(0);
-    onProgress?.(0);
-    const res = await fetch('/api/tutor/read-lesson', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        subjectId: targetSubjectId,
-        lessonId,
-        voice,
-        language: lang,
-        stream: true,
-      }),
-    });
-
-    const contentType = res.headers.get('content-type') || '';
-    if (!contentType.includes('text/event-stream') || !res.body) {
-      const data = (await res.json()) as {
-        audioWavBase64?: string;
-        timings?: ReadingSyncChunk[];
-        cached?: boolean;
-        error?: string;
-      };
-      if (!res.ok || !data.audioWavBase64) {
-        throw new Error(data.error || 'Gagal menjana audio penuh pelajaran.');
-      }
-      setReadingPercent(100);
-      onProgress?.(100);
-      return {
-        audioWavBase64: data.audioWavBase64,
-        timings: Array.isArray(data.timings) ? data.timings : [],
-        cached: Boolean(data.cached),
-      };
-    }
-
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-    let finalResult: {
-      audioWavBase64: string;
-      timings: ReadingSyncChunk[];
-      cached: boolean;
-    } | null = null;
-
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n\n');
-      buffer = lines.pop() ?? '';
-
-      for (const block of lines) {
-        const dataLine = block
-          .split('\n')
-          .find((l) => l.startsWith('data: '));
-        if (!dataLine) continue;
-        const jsonStr = dataLine.slice(6).trim();
-        if (!jsonStr) continue;
-        const evt = JSON.parse(jsonStr) as {
-          type?: string;
-          percent?: number;
-          audioWavBase64?: string;
-          timings?: ReadingSyncChunk[];
-          cached?: boolean;
-          error?: string;
-        };
-
-        if (evt.type === 'progress' && typeof evt.percent === 'number') {
-          setReadingPercent(evt.percent);
-          onProgress?.(evt.percent);
-        } else if (evt.type === 'error') {
-          throw new Error(evt.error || 'Gagal menjana audio penuh pelajaran.');
-        } else if (evt.type === 'complete' && evt.audioWavBase64) {
-          setReadingPercent(100);
-          onProgress?.(100);
-          finalResult = {
-            audioWavBase64: evt.audioWavBase64,
-            timings: Array.isArray(evt.timings) ? evt.timings : [],
-            cached: Boolean(evt.cached),
-          };
-        }
-      }
-    }
-
-    if (!finalResult) {
-      throw new Error('Penjanaan audio penuh pelajaran tidak selesai.');
-    }
-    return finalResult;
-  };
-
   const playFullLessonFromLocalCache = async (lang: LessonReadLang) => {
     if (liveVoice.status !== 'idle') {
       liveVoice.stopSession();
@@ -1467,111 +1252,72 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
     const targetLessonNumber = lesson.numberLabel;
     const targetLessonTitle = lesson.malayTitle;
     const langDisplay = lang === 'ar' ? 'Arab' : 'Melayu';
+    const loadingTitle = `Bab ${targetLessonNumber}: ${targetLessonTitle}`;
 
     setError(null);
     setReadingLoading(true);
-    setReadingPercent(0);
+    setReadingPercent(5);
+    setReadingStatus('Sedang menyemak simpanan audio bab...');
     setReadingLang(lang);
     setReadingLabel(
-      `Menjana suara (${langDisplay}) Bab ${targetLessonNumber}...`
+      `Bacaan ${langDisplay} Bab ${targetLessonNumber}`
     );
 
-    try {
-      const cachedEntry = await getCachedLessonAudio(
-        targetLessonId,
-        selectedVoice,
-        lang,
-        targetSubjectId
-      );
-      const validCachedEntry =
-        cachedEntry &&
-        Array.isArray(cachedEntry.timings) &&
-        cachedEntry.timings.length > 0 &&
-        cachedEntry.timings.every(
-          (t) =>
-            t.alignedVersion === 3 &&
-            (lang !== 'ar' || typeof t.wordOffset === 'number')
-        )
-          ? cachedEntry
-          : null;
-
-      let blob = validCachedEntry?.blob ?? null;
-      let timings: ReadingSyncChunk[] = validCachedEntry?.timings ?? [];
-      let fromLocalCache = Boolean(blob);
-      const loadingTitle = `Bab ${targetLessonNumber}: ${targetLessonTitle}`;
-
-      if (blob) {
-        popupStatusMetaRef.current = {
-          loadingStatus: 'Fail bab tersimpan sedia',
-          loadingPercent: 100,
+    if (lang === 'ar') {
+      popupStatusMetaRef.current = {
+        loadingStatus: 'Sedang menyemak simpanan audio bab...',
+        loadingPercent: 5,
+      };
+      emitPopupState({
+        visible: true,
+        sentenceText: lesson.arabicTitle,
+        sentenceIndex: 0,
+        totalSentences: Math.max(1, lesson.sections.length),
+        activeWordIdx: null,
+        isPausingAfterLastWord: false,
+        isLoadingAudio: true,
+        titleLabel: loadingTitle,
+      });
+      if (popupControlsRef) {
+        popupControlsRef.current = {
+          replay: () => {},
+          skipNext: () => {},
+          stop: stopAudioPlayback,
         };
       }
+    }
 
-      if (!blob) {
-        if (lang === 'ar') {
-          popupStatusMetaRef.current = {
-            loadingStatus: 'Menjana & memuat turun audio bab...',
-            loadingPercent: 0,
-          };
-          emitPopupState({
-            visible: true,
-            sentenceText: lesson.arabicTitle,
-            sentenceIndex: 0,
-            totalSentences: Math.max(1, lesson.sections.length),
-            activeWordIdx: null,
-            isPausingAfterLastWord: false,
-            isLoadingAudio: true,
-            titleLabel: loadingTitle,
-          });
-          if (popupControlsRef) {
-            popupControlsRef.current = {
-              replay: () => {},
-              skipNext: () => {},
-              stop: stopAudioPlayback,
-            };
+    try {
+      const fetched = await fetchLessonAudioStream({
+        subjectId: targetSubjectId,
+        lessonId: targetLessonId,
+        voice: selectedVoice,
+        lang,
+        isCancelled: () => playbackSessionRef.current !== sessionId,
+        onProgress: (pct, status) => {
+          if (playbackSessionRef.current !== sessionId) return;
+          setReadingPercent(pct);
+          setReadingStatus(status);
+          if (lang === 'ar') {
+            updatePopupStatusMeta({
+              loadingStatus: status,
+              loadingPercent: pct,
+            });
           }
-        }
-
-        const fetched = await fetchLessonAudioWithProgress(
-          targetSubjectId,
-          targetLessonId,
-          selectedVoice,
-          lang,
-          (pct) => {
-            if (lang === 'ar' && playbackSessionRef.current === sessionId) {
-              updatePopupStatusMeta({
-                loadingStatus:
-                  pct < 100
-                    ? 'Menjana & memuat turun audio bab...'
-                    : 'Menyediakan main balik audio...',
-                loadingPercent: pct,
-              });
-            }
-          }
-        );
-        if (playbackSessionRef.current !== sessionId) return;
-        blob = base64WavToBlob(fetched.audioWavBase64);
-        timings = fetched.timings;
-        await saveCachedLessonAudio(
-          targetLessonId,
-          selectedVoice,
-          blob,
-          lang,
-          timings,
-          targetSubjectId
-        );
-        fromLocalCache = fetched.cached;
-      } else {
-        setReadingPercent(100);
-      }
-
+        },
+      });
       if (playbackSessionRef.current !== sessionId) return;
+
+      const blob = fetched.blob;
+      const timings: ReadingSyncChunk[] = fetched.timings;
+      const fromLocalCache = fetched.cached;
 
       const objectUrl = URL.createObjectURL(blob);
       audioObjectUrlRef.current = objectUrl;
       setReadingDownloadUrl(objectUrl);
       setReadingLoading(false);
       setReadingPercent(null);
+      setReadingStatus('Audio sedia dimainkan');
       setReadingLabel(
         fromLocalCache
           ? `Bacaan ${langDisplay} Bab ${targetLessonNumber} · Simpanan Lokal`
@@ -1913,14 +1659,57 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
     setHoverOpen(false);
     setHoverDismissed(true);
     setDrawerOpen(false);
-    const prompt =
-      activeView === 'lesson'
-        ? `Jelaskan pelajaran ini (Bab ${lesson.numberLabel}: ${lesson.malayTitle} / ${lesson.arabicTitle}) serta maksud utama ${moduleLabels[activeModuleTab]} dengan jelas dan ringkas supaya mudah didengar.`
-        : `Jelaskan pelajaran semasa iaitu Bab ${lesson.numberLabel}: ${lesson.malayTitle} (${lesson.arabicTitle}) dengan ringkas supaya mudah didengar.`;
+    let prompt: string;
+    let statusLabel: string;
+    if (activeView === 'portal') {
+      prompt =
+        'Jelaskan halaman Portal Tingkatan 3 ini serta senarai 7 buah kitab teks rasmi Tingkatan 3 YIK yang aktif dipaparkan dan cara memulakan pembelajaran dengan ringkas dan jelas.';
+      statusLabel = `${persona.name} menerangkan Portal Tingkatan 3`;
+    } else if (activeView === 'home') {
+      prompt = `Jelaskan subjek ${subjectDisplayName} (${bookMeta.malaySeriesTitle}) di halaman utama ini, termasuk skop pengajian, susunan bab utama, dan cara terbaik pelajar mempelajarinya secara ringkas dan jelas.`;
+      statusLabel = `${persona.name} menerangkan subjek ${subjectDisplayName}`;
+    } else if (activeView === 'fihris') {
+      prompt = `Jelaskan struktur kandungan dan senarai bab bagi kitab ${bookMeta.malaySeriesTitle} (${subjectDisplayName}) supaya mudah difahami pelajar secara ringkas.`;
+      statusLabel = `${persona.name} menerangkan kandungan ${subjectDisplayName}`;
+    } else if (activeView === 'exercises') {
+      prompt = `Jelaskan halaman Bank Latihan bagi subjek ${subjectDisplayName} dan tip menjawab soalan kitab ${bookMeta.malaySeriesTitle} dengan cemerlang secara ringkas.`;
+      statusLabel = `${persona.name} menerangkan halaman latihan`;
+    } else if (activeView === 'quiz') {
+      prompt = `Jelaskan cara menggunakan Kad Imbas dan Kuiz Kendiri untuk mengulang kaji subjek ${subjectDisplayName} (${bookMeta.malaySeriesTitle}) secara ringkas dan jelas.`;
+      statusLabel = `${persona.name} menerangkan halaman kuiz`;
+    } else if (activeView === 'progress') {
+      prompt = `Jelaskan maksud bahagian Kemajuan Pelajar & Penanda Buku bagi subjek ${subjectDisplayName} dan strategi mengulang kaji bab yang belum selesai secara ringkas.`;
+      statusLabel = `${persona.name} menerangkan rekod kemajuan`;
+    } else {
+      prompt = `Jelaskan pelajaran ini (Bab ${lesson.numberLabel}: ${lesson.malayTitle} / ${lesson.arabicTitle}) serta maksud utama ${moduleLabels[activeModuleTab]} dengan jelas dan ringkas supaya mudah didengar.`;
+      statusLabel = `${persona.name} menerangkan Bab ${lesson.numberLabel}`;
+    }
     void sendExplainRequest(prompt, {
       speakReply: true,
-      speechStatusLabel: `${persona.name} menerangkan Bab ${lesson.numberLabel}`,
+      speechStatusLabel: statusLabel,
     });
+  };
+
+  const handleActionExplainFromDrawer = () => {
+    setDrawerMode('text');
+    let prompt: string;
+    if (activeView === 'portal') {
+      prompt =
+        'Jelaskan halaman Portal Tingkatan 3 ini dan 7 buah kitab teks aktif Tingkatan 3 YIK yang dipaparkan berserta skop pengajiannya.';
+    } else if (activeView === 'home') {
+      prompt = `Jelaskan subjek ${subjectDisplayName} (${bookMeta.malaySeriesTitle}), matlamat pembelajaran, dan gambaran keseluruhan bab-babnya dengan jelas.`;
+    } else if (activeView === 'fihris') {
+      prompt = `Jelaskan susunan kandungan bab kitab ${bookMeta.malaySeriesTitle} (${subjectDisplayName}) dengan tersusun.`;
+    } else if (activeView === 'exercises') {
+      prompt = `Jelaskan panduan menjawab soalan latihan kitab ${bookMeta.malaySeriesTitle} (${subjectDisplayName}).`;
+    } else if (activeView === 'quiz') {
+      prompt = `Jelaskan cara menggunakan kad imbas dan kuiz kendiri subjek ${subjectDisplayName} dengan berkesan.`;
+    } else if (activeView === 'progress') {
+      prompt = `Jelaskan cara membaca rekod kemajuan pelajar bagi subjek ${subjectDisplayName} dan langkah ulang kaji seterusnya.`;
+    } else {
+      prompt = `Jelaskan pelajaran ini (Bab ${lesson.numberLabel}: ${lesson.malayTitle} / ${lesson.arabicTitle}) serta maksud utama ${moduleLabels[activeModuleTab]} dengan jelas.`;
+    }
+    void sendExplainRequest(prompt);
   };
 
   const handleActionReadText = (lang: LessonReadLang) => {
@@ -1944,9 +1733,69 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
     setHoverOpen(false);
     setHoverDismissed(true);
     setDrawerOpen(false);
+    if (activeView === 'portal') {
+      void sendExplainRequest(
+        'Senaraikan 7 kitab Tingkatan 3 yang aktif di Portal sekarang (Akhlak, Nahu, Sirah Nabawiah, Tauhid, Feqah, Tafsir Nasafi, dan Tafsir Ilmi) beserta ringkasan topik setiap satunya secara padat dan jelas.',
+        {
+          speakReply: true,
+          speechStatusLabel: 'Senarai 7 kitab aktif Portal',
+        }
+      );
+      return;
+    }
+    if (activeView === 'home' || activeView === 'fihris') {
+      void sendExplainRequest(
+        `Berikan gambaran keseluruhan dan senarai tema utama semua bab dalam subjek ${subjectDisplayName} (${bookMeta.malaySeriesTitle}) secara padat dan mudah difahami.`,
+        {
+          speakReply: true,
+          speechStatusLabel: `Gambaran bab ${subjectDisplayName}`,
+        }
+      );
+      return;
+    }
+    if (activeView === 'exercises') {
+      void sendExplainRequest(
+        `Berikan tip dan teknik terbaik untuk menjawab soalan latihan buku teks subjek ${subjectDisplayName} (${bookMeta.malaySeriesTitle}), termasuk kesilapan lazim yang perlu dielakkan.`,
+        {
+          speakReply: true,
+          speechStatusLabel: `Tip latihan ${subjectDisplayName}`,
+        }
+      );
+      return;
+    }
+    if (activeView === 'quiz') {
+      void sendExplainRequest(
+        `Berikan panduan dan strategi ulang kaji berkesan menggunakan Kad Imbas dan Kuiz Kendiri untuk menguasai subjek ${subjectDisplayName} (${bookMeta.malaySeriesTitle}).`,
+        {
+          speakReply: true,
+          speechStatusLabel: `Tip ulang kaji ${subjectDisplayName}`,
+        }
+      );
+      return;
+    }
+    if (activeView === 'progress') {
+      void sendExplainRequest(
+        `Berikan cadangan strategi ulang kaji bab bagi subjek ${subjectDisplayName} (${bookMeta.malaySeriesTitle}) serta cara mengurus penanda buku dan jadual bacaan pelajar.`,
+        {
+          speakReply: true,
+          speechStatusLabel: `Cadangan ulang kaji ${subjectDisplayName}`,
+        }
+      );
+      return;
+    }
     const detailRef =
       subjectId === 'nahu'
         ? "satu bait Alfiyah atau contoh I'rab utama"
+        : subjectId === 'tauhid'
+        ? 'satu dalil al-Quran, hadis atau hujah akidah utama'
+        : subjectId === 'tafsir-ilmi'
+        ? "satu ayat al-Quran atau fakta I'jaz 'Ilmi utama"
+        : subjectId === 'tafsir-nasafi'
+        ? 'satu ayat surah ini berserta rahsia balaghah (Asrar Balaghiyyah) utama'
+        : subjectId === 'sirah'
+        ? 'satu peristiwa sirah, dalil atau ibrah ketokohan utama'
+        : subjectId === 'feqah'
+        ? "satu dalil atau hukum fiqh mazhab Syafi'i utama"
         : 'satu dalil utama';
     void sendExplainRequest(
       `Berikan ringkasan padat untuk Bab ${lesson.numberLabel}: ${lesson.malayTitle} (${lesson.arabicTitle}) berserta ${detailRef} secara ringkas dan jelas.`,
@@ -1961,13 +1810,30 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
     setHoverOpen(false);
     setHoverDismissed(true);
     setDrawerOpen(false);
+    if (activeView === 'portal') {
+      void sendExplainRequest(
+        'Terangkan langkah demi langkah cara menggunakan Portal Tingkatan 3 YIK ini termasuk memilih kitab, membaca teks Arab & Melayu, mendengar audio Qari MP3, menjawab latihan dan menggunakan Tutor Suara.',
+        {
+          speakReply: true,
+          speechStatusLabel: 'Panduan guna Portal Tingkatan 3',
+        }
+      );
+      return;
+    }
     void sendExplainRequest(
-      `Mari kita buat sesi soal jawab untuk Bab ${lesson.numberLabel}: ${lesson.malayTitle}. Ajukan satu soalan ringkas sahaja dahulu kepada saya dan tunggu jawapan saya.`,
+      `Mari kita buat sesi soal jawab untuk subjek ${subjectDisplayName}, Bab ${lesson.numberLabel}: ${lesson.malayTitle}. Ajukan satu soalan ringkas sahaja dahulu kepada saya dan tunggu jawapan saya.`,
       {
         speakReply: true,
         speechStatusLabel: `Soal jawab Bab ${lesson.numberLabel}`,
       }
     );
+  };
+
+  const handleBackToPortal = () => {
+    setHoverOpen(false);
+    setHoverDismissed(true);
+    setDrawerOpen(false);
+    onExecuteAgentAction({ type: 'navigateAppPage', page: 'portal' });
   };
 
   const handleNextChapter = () => {
@@ -2007,7 +1873,7 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
     !imgError ? (
       <img
         src={persona.avatarUrl}
-        alt={`${persona.name} — Guru Akhlak`}
+        alt={`${persona.name} — Guru ${activeView === 'portal' ? 'Portal Tingkatan 3' : subjectDisplayName}`}
         referrerPolicy="no-referrer"
         onError={() => setImgError(true)}
         className={`${sizeClass} object-cover object-top`}
@@ -2020,7 +1886,10 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
 
   const isModelTalking = isTtsPlaying || liveVoice.isSpeaking;
   const isDownloadingOrPreparing =
-    loading || readingLoading || liveVoice.status === 'connecting';
+    loading ||
+    readingLoading ||
+    liveVoice.status === 'connecting' ||
+    liveVoice.isGeneratingVoice;
   const isListeningUser =
     liveVoice.status === 'live' &&
     liveVoice.micActive &&
@@ -2035,16 +1904,33 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
       Boolean(liveVoice.error) ||
       Boolean(error));
 
+  const activeProgressPercent = readingLoading
+    ? readingPercent
+    : liveVoice.isGeneratingVoice
+    ? liveVoice.voiceProgressPercent
+    : null;
+
   const compactStatusTitle = isDownloadingOrPreparing
     ? liveVoice.status === 'connecting'
       ? 'Menyambung suara...'
       : loading
-      ? 'Menyediakan jawapan...'
+      ? 'Sedang menjana jawapan guru...'
+      : liveVoice.isGeneratingVoice
+      ? `${liveVoice.voiceProgressStatus || 'Sedang menjana audio suara...'} ${
+          liveVoice.voiceProgressPercent ?? 0
+        }%`
       : readingPercent !== null
-      ? `Menjana suara · Loading ${readingPercent}%`
-      : 'Menjana suara · Loading...'
+      ? `${readingStatus} · ${readingPercent}%`
+      : readingStatus
     : isModelTalking
-    ? readingLabel || `${persona.name} sedang bercakap · Bab ${lesson.numberLabel}`
+    ? readingLabel ||
+      `${persona.name} sedang bercakap · ${
+        activeView === 'portal'
+          ? 'Portal Tingkatan 3'
+          : activeView === 'home'
+          ? subjectDisplayName
+          : `Bab ${lesson.numberLabel}`
+      }`
     : isListeningUser
     ? 'Mendengar suara anda...'
     : liveVoice.status === 'live' && liveVoice.muted
@@ -2185,78 +2071,186 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
                 <div className="flex-1 flex items-center gap-1.5 overflow-x-auto py-0.5">
                   <button
                     type="button"
-                    onClick={() => {
-                      setDrawerMode('text');
-                      void sendExplainRequest(
-                        `Jelaskan pelajaran ini (Bab ${lesson.numberLabel}: ${lesson.malayTitle} / ${lesson.arabicTitle}) serta maksud utama ${moduleLabels[activeModuleTab]} dengan jelas.`
-                      );
-                    }}
+                    onClick={handleActionExplainFromDrawer}
                     className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2.5 py-1 text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    Jelaskan
+                    {activeView === 'portal'
+                      ? 'Jelaskan portal ini'
+                      : activeView === 'home'
+                      ? 'Jelaskan subjek ini'
+                      : activeView === 'fihris'
+                      ? 'Jelaskan kandungan'
+                      : activeView === 'exercises'
+                      ? 'Panduan latihan'
+                      : activeView === 'quiz'
+                      ? 'Panduan kuiz'
+                      : activeView === 'progress'
+                      ? 'Ulas kemajuan'
+                      : 'Jelaskan'}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleActionReadText('ms')}
-                    className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2.5 py-1 text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    {readingLabel && readingLang === 'ms'
-                      ? 'Henti Melayu'
-                      : 'Baca Teks Melayu'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleActionReadText('ar')}
-                    className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2.5 py-1 text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    {readingLabel && readingLang === 'ar'
-                      ? 'Henti Arab'
-                      : 'Baca Teks Arab'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDrawerMode('text');
-                      const detailRef =
-                        subjectId === 'nahu'
-                          ? "satu bait Alfiyah atau contoh I'rab utama"
-                          : 'satu dalil utama';
-                      void sendExplainRequest(
-                        `Berikan ringkasan padat dan tersusun dalam bentuk isi penting untuk Bab ${lesson.numberLabel}: ${lesson.malayTitle} (${lesson.arabicTitle}) berserta ${detailRef}.`
-                      );
-                    }}
-                    className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2.5 py-1 text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    Ringkasan
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDrawerMode('text');
-                      void sendExplainRequest(
-                        `Mari kita buat sesi soal jawab untuk Bab ${lesson.numberLabel}: ${lesson.malayTitle}. Ajukan satu soalan ringkas dahulu kepada saya dan tunggu jawapan saya.`
-                      );
-                    }}
-                    className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2.5 py-1 text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    Soal Jawab
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!hasPrevChapter}
-                    onClick={handlePrevChapter}
-                    className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2 py-1 text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] disabled:opacity-40 whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    Bab Sebelum
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!hasNextChapter}
-                    onClick={handleNextChapter}
-                    className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2 py-1 text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] disabled:opacity-40 whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    Bab Selepas
-                  </button>
+
+                  {activeView === 'portal' ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDrawerMode('text');
+                          void sendExplainRequest(
+                            'Senaraikan 7 kitab Tingkatan 3 di Portal yang aktif dibuka sekarang (Akhlak, Nahu, Sirah Nabawiah, Tauhid, Feqah, Tafsir Nasafi, dan Tafsir Ilmi) beserta ringkasan topik setiap satunya.'
+                          );
+                        }}
+                        className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2.5 py-1 text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Kitab Aktif (7/7)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDrawerMode('text');
+                          void sendExplainRequest(
+                            'Terangkan cara belajar di Portal Tingkatan 3 YIK ini termasuk memilih kitab, audio qari, latihan dan tutor suara.'
+                          );
+                        }}
+                        className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2.5 py-1 text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Panduan Portal
+                      </button>
+                    </>
+                  ) : activeView === 'lesson' ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleActionReadText('ms')}
+                        className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2.5 py-1 text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        {readingLabel && readingLang === 'ms'
+                          ? 'Henti Melayu'
+                          : 'Baca Teks Melayu'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleActionReadText('ar')}
+                        className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2.5 py-1 text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        {readingLabel && readingLang === 'ar'
+                          ? 'Henti Arab'
+                          : 'Baca Teks Arab'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDrawerMode('text');
+                          const detailRef =
+                            subjectId === 'nahu'
+                              ? "satu bait Alfiyah atau contoh I'rab utama"
+                              : subjectId === 'tauhid'
+                              ? 'satu dalil al-Quran, hadis atau hujah akidah utama'
+                              : subjectId === 'tafsir-ilmi'
+                              ? "satu ayat al-Quran atau fakta I'jaz 'Ilmi utama"
+                              : subjectId === 'tafsir-nasafi'
+                              ? 'satu ayat surah ini berserta rahsia balaghah (Asrar Balaghiyyah) utama'
+                              : subjectId === 'sirah'
+                              ? 'satu peristiwa sirah, dalil atau ibrah ketokohan utama'
+                              : subjectId === 'feqah'
+                              ? "satu dalil atau hukum fiqh mazhab Syafi'i utama"
+                              : 'satu dalil utama';
+                          void sendExplainRequest(
+                            `Berikan ringkasan padat dan tersusun dalam bentuk isi penting untuk Bab ${lesson.numberLabel}: ${lesson.malayTitle} (${lesson.arabicTitle}) berserta ${detailRef}.`
+                          );
+                        }}
+                        className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2.5 py-1 text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Ringkasan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDrawerMode('text');
+                          void sendExplainRequest(
+                            `Mari kita buat sesi soal jawab untuk Bab ${lesson.numberLabel}: ${lesson.malayTitle}. Ajukan satu soalan ringkas dahulu kepada saya dan tunggu jawapan saya.`
+                          );
+                        }}
+                        className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2.5 py-1 text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Soal Jawab
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!hasPrevChapter}
+                        onClick={handlePrevChapter}
+                        className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2 py-1 text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] disabled:opacity-40 whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Bab Sebelum
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!hasNextChapter}
+                        onClick={handleNextChapter}
+                        className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2 py-1 text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] disabled:opacity-40 whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Bab Selepas
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleBackToPortal}
+                        className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2.5 py-1 text-[11px] font-medium text-[#14532D] hover:border-[#14532D] whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Kembali ke Portal
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDrawerMode('text');
+                          const secondPrompt =
+                            activeView === 'exercises'
+                              ? `Berikan tip dan teknik menjawab soalan latihan buku teks subjek ${subjectDisplayName} (${bookMeta.malaySeriesTitle}).`
+                              : activeView === 'quiz'
+                              ? `Berikan tip ulang kaji berkesan menggunakan kad imbas dan kuiz subjek ${subjectDisplayName} (${bookMeta.malaySeriesTitle}).`
+                              : activeView === 'progress'
+                              ? `Berikan cadangan bab ulang kaji dan strategi bacaan untuk subjek ${subjectDisplayName} (${bookMeta.malaySeriesTitle}).`
+                              : `Berikan gambaran keseluruhan semua bab dan tema utama subjek ${subjectDisplayName} (${bookMeta.malaySeriesTitle}) secara padat.`;
+                          void sendExplainRequest(secondPrompt);
+                        }}
+                        className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2.5 py-1 text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        {activeView === 'exercises'
+                          ? 'Tip Latihan'
+                          : activeView === 'quiz'
+                          ? 'Tip Kuiz'
+                          : activeView === 'progress'
+                          ? 'Cadangan Ulang Kaji'
+                          : 'Gambaran Bab'}
+                      </button>
+                      {activeView === 'home' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onExecuteAgentAction({ type: 'navigateAppPage', page: 'fihris' })
+                          }
+                          className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2.5 py-1 text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          Kandungan ({subjectLessons.length} Bab)
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onNavigateLesson(lesson.id, 'teks')}
+                        className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2.5 py-1 text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Buka Bab {lesson.numberLabel}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleBackToPortal}
+                        className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2.5 py-1 text-[11px] font-medium text-[#14532D] hover:border-[#14532D] whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Kembali ke Portal
+                      </button>
+                    </>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -2281,9 +2275,9 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
                   ) : (
                     <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
                   )}
-                  <span className="truncate">
+                  <span className="truncate tabular-nums">
                     {readingLoading
-                      ? `Menjana suara... Loading ${readingPercent ?? 0}%`
+                      ? `${readingStatus} · ${readingPercent ?? 0}%`
                       : readingLabel}
                   </span>
                 </span>
@@ -2291,7 +2285,21 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
                   {readingDownloadUrl && !readingLoading && (
                     <a
                       href={readingDownloadUrl}
-                      download={`${subjectId === 'nahu' ? 'Taudhih_Nahwi' : 'Durus_Akhlaq'}_Bab_${lesson.numberLabel}_${readingLang ?? 'ms'}_${selectedVoice}.wav`}
+                      download={`${
+                        subjectId === 'nahu'
+                          ? 'Taudhih_Nahwi'
+                          : subjectId === 'tauhid'
+                          ? 'Tauhid_Firaq'
+                          : subjectId === 'tafsir-ilmi'
+                          ? 'Tafsir_Ilmi'
+                          : subjectId === 'tafsir-nasafi'
+                          ? 'Taysir_Tafsir_Nasafi'
+                          : subjectId === 'sirah'
+                          ? 'Sirah_Nabawiyah'
+                          : subjectId === 'feqah'
+                          ? 'Feqah_Taqrib'
+                          : 'Durus_Akhlaq'
+                      }_Bab_${lesson.numberLabel}_${readingLang ?? 'ms'}_${selectedVoice}.wav`}
                       className="inline-flex items-center gap-1 font-medium text-[#14532D] hover:underline"
                     >
                       <Download className="h-3 w-3" aria-hidden="true" />
@@ -2325,6 +2333,22 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
                 subjectId={subjectId}
                 lesson={lesson}
                 pageContext={pageContext}
+                contextSubtitle={
+                  activeView === 'portal'
+                    ? 'Perbualan Suara · Portal Tingkatan 3 (7 Kitab)'
+                    : activeView === 'lesson'
+                    ? undefined
+                    : `Perbualan Suara · ${shortContextLabel}`
+                }
+                contextTopicLabel={
+                  activeView === 'portal'
+                    ? 'Portal Tingkatan 3 dan 7 kitab teks YIK'
+                    : activeView === 'home'
+                    ? `subjek ${subjectDisplayName} (${bookMeta.malaySeriesTitle})`
+                    : activeView === 'lesson'
+                    ? lesson.malayTitle
+                    : shortContextLabel
+                }
                 selectedVoice={selectedVoice}
                 onChangeVoice={onChangeVoice}
                 onExecuteAgentAction={onExecuteAgentAction}
@@ -2348,7 +2372,9 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
                   </div>
                 ) : (
                   messages.map((msg) => {
-                    const isPlaying = speakingMsgId === msg.id;
+                    const isActiveMsg = speakingMsgId === msg.id;
+                    const isLoadingThisMsg = isActiveMsg && readingLoading;
+                    const isPlaying = isActiveMsg && !readingLoading && isTtsPlaying;
                     return (
                       <div
                         key={msg.id}
@@ -2371,7 +2397,7 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
                               <button
                                 type="button"
                                 onClick={() =>
-                                  isPlaying
+                                  isActiveMsg
                                     ? stopAudioPlayback()
                                     : void playTtsText(
                                         msg.content,
@@ -2379,12 +2405,19 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
                                         msg.id
                                       )
                                 }
-                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#14532D] hover:underline cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#14532D] hover:underline cursor-pointer tabular-nums"
                               >
                                 {isPlaying ? (
                                   <>
                                     <Square className="h-2.5 w-2.5" aria-hidden="true" />
-                                    <span>Henti</span>
+                                    <span>Sedang membaca · Henti</span>
+                                  </>
+                                ) : isLoadingThisMsg ? (
+                                  <>
+                                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                                    <span>
+                                      {readingStatus} {readingPercent ?? 0}%
+                                    </span>
                                   </>
                                 ) : (
                                   <>
@@ -2393,6 +2426,22 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
                                   </>
                                 )}
                               </button>
+                            </div>
+                          )}
+                          {msg.role === 'assistant' && isLoadingThisMsg && (
+                            <div className="mb-2 rounded-lg border border-[#E5DEC9] bg-[#FBF8F1] px-2.5 py-1.5 space-y-1">
+                              <div className="flex items-center justify-between gap-2 text-[10px] font-medium text-[#14532D]">
+                                <span className="truncate">{readingStatus}</span>
+                                <span className="tabular-nums font-semibold shrink-0">
+                                  {readingPercent ?? 0}%
+                                </span>
+                              </div>
+                              <div className="h-1 w-full rounded-full bg-[#E5DEC9] overflow-hidden">
+                                <div
+                                  className="h-full bg-[#14532D] transition-[width] duration-200"
+                                  style={{ width: `${readingPercent ?? 0}%` }}
+                                />
+                              </div>
                             </div>
                           )}
                           <div>{msg.content}</div>
@@ -2438,7 +2487,13 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 disabled={loading}
-                placeholder={`Tanya ${persona.name} tentang ${lesson.malayTitle}...`}
+                placeholder={
+                  activeView === 'portal'
+                    ? `Tanya ${persona.name} tentang Portal Tingkatan 3...`
+                    : activeView === 'home'
+                    ? `Tanya ${persona.name} tentang subjek ${subjectDisplayName}...`
+                    : `Tanya ${persona.name} tentang ${lesson.malayTitle}...`
+                }
                 aria-label={`Taip soalan kepada ${persona.name}`}
                 className="flex-1 rounded-lg border border-[#E5DEC9] bg-[#FBF8F1] px-3 py-2 text-xs text-[#1F1D1A] placeholder:text-[#625B4F] focus:border-[#14532D] focus:outline-none"
               />
@@ -2469,7 +2524,7 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
                   {persona.name} · {shortContextLabel}
                 </p>
                 <p className="font-arabic text-base text-[#14532D] truncate">
-                  {lesson.arabicTitle}
+                  {hoverArabicSubtitle}
                 </p>
               </div>
               <button
@@ -2512,126 +2567,331 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
           </div>
 
           <div className="py-1.5 divide-y divide-[#E5DEC9]/60">
-            <button
-              type="button"
-              role="menuitem"
-              onClick={handleActionExplain}
-              className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center gap-2.5 cursor-pointer"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-[#92641E] shrink-0" aria-hidden="true" />
-              <span>Jelaskan pelajaran ini</span>
-            </button>
+            {activeView === 'portal' ? (
+              <>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleActionExplain}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center gap-2.5 cursor-pointer"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-[#92641E] shrink-0" aria-hidden="true" />
+                  <span>Jelaskan portal ini</span>
+                </button>
 
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => handleActionReadText('ms')}
-              className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center gap-2.5 cursor-pointer"
-            >
-              <Volume2 className="h-3.5 w-3.5 text-[#14532D] shrink-0" aria-hidden="true" />
-              <span>
-                {readingLabel && readingLang === 'ms'
-                  ? 'Hentikan Baca teks - Melayu'
-                  : 'Baca teks - Melayu'}
-              </span>
-            </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleActionSummary}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center gap-2.5 cursor-pointer"
+                >
+                  <BookOpen className="h-3.5 w-3.5 text-[#92641E] shrink-0" aria-hidden="true" />
+                  <span>Senarai kitab yang aktif (7/7)</span>
+                </button>
 
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => handleActionReadText('ar')}
-              className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center gap-2.5 cursor-pointer"
-            >
-              <Volume2 className="h-3.5 w-3.5 text-[#92641E] shrink-0" aria-hidden="true" />
-              <span>
-                {readingLabel && readingLang === 'ar'
-                  ? 'Hentikan Baca teks - Arab'
-                  : 'Baca teks - Arab'}
-              </span>
-            </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleActionQA}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center gap-2.5 cursor-pointer"
+                >
+                  <HelpCircle className="h-3.5 w-3.5 text-[#14532D] shrink-0" aria-hidden="true" />
+                  <span>Cara belajar di portal</span>
+                </button>
 
-            <button
-              type="button"
-              role="menuitem"
-              onClick={handleActionSummary}
-              className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center gap-2.5 cursor-pointer"
-            >
-              <BookOpen className="h-3.5 w-3.5 text-[#92641E] shrink-0" aria-hidden="true" />
-              <span>Beri ringkasan</span>
-            </button>
+                <div className="px-3.5 py-2 space-y-1.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-[#625B4F]">
+                    Buka Kitab Aktif
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(
+                      [
+                        { id: 'akhlak', label: 'Akhlak' },
+                        { id: 'nahu', label: 'Nahu' },
+                        { id: 'sirah', label: 'Sirah Nabawiah' },
+                        { id: 'tauhid', label: 'Tauhid' },
+                        { id: 'feqah', label: 'Feqah' },
+                        { id: 'tafsir-nasafi', label: 'Tafsir Nasafi' },
+                        { id: 'tafsir-ilmi', label: 'Tafsir Ilmi' },
+                      ] as const
+                    ).map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setHoverOpen(false);
+                          setHoverDismissed(true);
+                          onExecuteAgentAction({
+                            type: 'navigateAppPage',
+                            page: 'home',
+                            subjectId: item.id,
+                          });
+                        }}
+                        className="rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2 py-1 text-left text-[11px] font-medium text-[#1F1D1A] hover:border-[#14532D] hover:text-[#14532D] flex items-center justify-between gap-1 cursor-pointer"
+                      >
+                        <span className="truncate">{item.label}</span>
+                        <ChevronRight className="h-3 w-3 shrink-0 text-[#14532D]" aria-hidden="true" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            ) : activeView === 'lesson' ? (
+              <>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleActionExplain}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center gap-2.5 cursor-pointer"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-[#92641E] shrink-0" aria-hidden="true" />
+                  <span>Jelaskan pelajaran ini</span>
+                </button>
 
-            <button
-              type="button"
-              role="menuitem"
-              onClick={handleActionQA}
-              className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center gap-2.5 cursor-pointer"
-            >
-              <HelpCircle className="h-3.5 w-3.5 text-[#14532D] shrink-0" aria-hidden="true" />
-              <span>Soal jawab</span>
-            </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => handleActionReadText('ms')}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center gap-2.5 cursor-pointer"
+                >
+                  <Volume2 className="h-3.5 w-3.5 text-[#14532D] shrink-0" aria-hidden="true" />
+                  <span>
+                    {readingLabel && readingLang === 'ms'
+                      ? 'Hentikan Baca teks - Melayu'
+                      : 'Baca teks - Melayu'}
+                  </span>
+                </button>
 
-            <button
-              type="button"
-              role="menuitem"
-              disabled={!hasNextChapter}
-              onClick={handleNextChapter}
-              className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] disabled:opacity-40 flex items-center gap-2.5 cursor-pointer"
-            >
-              <ChevronRight className="h-3.5 w-3.5 text-[#625B4F] shrink-0" aria-hidden="true" />
-              <span>Pergi ke bab selepasnya</span>
-            </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => handleActionReadText('ar')}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center gap-2.5 cursor-pointer"
+                >
+                  <Volume2 className="h-3.5 w-3.5 text-[#92641E] shrink-0" aria-hidden="true" />
+                  <span>
+                    {readingLabel && readingLang === 'ar'
+                      ? 'Hentikan Baca teks - Arab'
+                      : 'Baca teks - Arab'}
+                  </span>
+                </button>
 
-            <button
-              type="button"
-              role="menuitem"
-              disabled={!hasPrevChapter}
-              onClick={handlePrevChapter}
-              className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] disabled:opacity-40 flex items-center gap-2.5 cursor-pointer"
-            >
-              <ChevronLeft className="h-3.5 w-3.5 text-[#625B4F] shrink-0" aria-hidden="true" />
-              <span>Pergi ke bab sebelumnya</span>
-            </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleActionSummary}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center gap-2.5 cursor-pointer"
+                >
+                  <BookOpen className="h-3.5 w-3.5 text-[#92641E] shrink-0" aria-hidden="true" />
+                  <span>Beri ringkasan</span>
+                </button>
 
-            <div className="grid grid-cols-3 divide-x divide-[#E5DEC9]">
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setHoverOpen(false);
-                  setHoverDismissed(true);
-                  onExecuteAgentAction({ type: 'navigateAppPage', page: 'portal' });
-                }}
-                className="px-2 py-2 text-center text-[11px] font-medium text-[#625B4F] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center justify-center gap-1 cursor-pointer"
-              >
-                <LayoutGrid className="h-3 w-3" aria-hidden="true" />
-                <span>Portal</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setHoverOpen(false);
-                  setHoverDismissed(true);
-                  onExecuteAgentAction({ type: 'navigateAppPage', page: 'home' });
-                }}
-                className="px-2 py-2 text-center text-[11px] font-medium text-[#625B4F] hover:bg-[#FBF8F1] hover:text-[#14532D] cursor-pointer"
-              >
-                Utama
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setHoverOpen(false);
-                  setHoverDismissed(true);
-                  onExecuteAgentAction({ type: 'navigateAppPage', page: 'fihris' });
-                }}
-                className="px-2 py-2 text-center text-[11px] font-medium text-[#625B4F] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center justify-center gap-1 cursor-pointer"
-              >
-                <ListChecks className="h-3 w-3" aria-hidden="true" />
-                <span>Kandungan</span>
-              </button>
-            </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleActionQA}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center gap-2.5 cursor-pointer"
+                >
+                  <HelpCircle className="h-3.5 w-3.5 text-[#14532D] shrink-0" aria-hidden="true" />
+                  <span>Soal jawab</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={!hasNextChapter}
+                  onClick={handleNextChapter}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] disabled:opacity-40 flex items-center gap-2.5 cursor-pointer"
+                >
+                  <ChevronRight className="h-3.5 w-3.5 text-[#625B4F] shrink-0" aria-hidden="true" />
+                  <span>Pergi ke bab selepasnya</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={!hasPrevChapter}
+                  onClick={handlePrevChapter}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] disabled:opacity-40 flex items-center gap-2.5 cursor-pointer"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5 text-[#625B4F] shrink-0" aria-hidden="true" />
+                  <span>Pergi ke bab sebelumnya</span>
+                </button>
+
+                <div className="grid grid-cols-3 divide-x divide-[#E5DEC9]">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleBackToPortal}
+                    className="px-2 py-2 text-center text-[11px] font-medium text-[#625B4F] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <LayoutGrid className="h-3 w-3" aria-hidden="true" />
+                    <span>Portal</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setHoverOpen(false);
+                      setHoverDismissed(true);
+                      onExecuteAgentAction({ type: 'navigateAppPage', page: 'home' });
+                    }}
+                    className="px-2 py-2 text-center text-[11px] font-medium text-[#625B4F] hover:bg-[#FBF8F1] hover:text-[#14532D] cursor-pointer"
+                  >
+                    Utama
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setHoverOpen(false);
+                      setHoverDismissed(true);
+                      onExecuteAgentAction({ type: 'navigateAppPage', page: 'fihris' });
+                    }}
+                    className="px-2 py-2 text-center text-[11px] font-medium text-[#625B4F] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <ListChecks className="h-3 w-3" aria-hidden="true" />
+                    <span>Kandungan</span>
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleActionExplain}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center gap-2.5 cursor-pointer"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-[#92641E] shrink-0" aria-hidden="true" />
+                  <span>
+                    {activeView === 'home'
+                      ? 'Jelaskan subjek ini'
+                      : activeView === 'fihris'
+                      ? 'Jelaskan kandungan subjek ini'
+                      : activeView === 'exercises'
+                      ? 'Jelaskan halaman latihan ini'
+                      : activeView === 'quiz'
+                      ? 'Jelaskan halaman kad & kuiz'
+                      : 'Jelaskan rekod kemajuan ini'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleActionSummary}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center gap-2.5 cursor-pointer"
+                >
+                  <BookOpen className="h-3.5 w-3.5 text-[#92641E] shrink-0" aria-hidden="true" />
+                  <span>
+                    {activeView === 'home' || activeView === 'fihris'
+                      ? `Gambaran bab ${subjectDisplayName}`
+                      : activeView === 'exercises'
+                      ? `Tip menjawab soalan ${subjectDisplayName}`
+                      : activeView === 'quiz'
+                      ? `Tip ulang kaji ${subjectDisplayName}`
+                      : `Cadangan ulang kaji ${subjectDisplayName}`}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setHoverOpen(false);
+                    setHoverDismissed(true);
+                    onNavigateLesson(lesson.id, 'teks');
+                  }}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center gap-2.5 cursor-pointer"
+                >
+                  <ChevronRight className="h-3.5 w-3.5 text-[#14532D] shrink-0" aria-hidden="true" />
+                  <span className="truncate">
+                    Buka Bab {lesson.numberLabel}: {lesson.malayTitle}
+                  </span>
+                </button>
+
+                {activeView === 'home' ? (
+                  <div className="grid grid-cols-3 divide-x divide-[#E5DEC9]">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setHoverOpen(false);
+                        setHoverDismissed(true);
+                        onExecuteAgentAction({ type: 'navigateAppPage', page: 'fihris' });
+                      }}
+                      className="px-2 py-2 text-center text-[11px] font-medium text-[#625B4F] hover:bg-[#FBF8F1] hover:text-[#14532D] cursor-pointer"
+                    >
+                      Kandungan
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setHoverOpen(false);
+                        setHoverDismissed(true);
+                        onExecuteAgentAction({ type: 'navigateAppPage', page: 'exercises' });
+                      }}
+                      className="px-2 py-2 text-center text-[11px] font-medium text-[#625B4F] hover:bg-[#FBF8F1] hover:text-[#14532D] cursor-pointer"
+                    >
+                      Latihan
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setHoverOpen(false);
+                        setHoverDismissed(true);
+                        onExecuteAgentAction({ type: 'navigateAppPage', page: 'quiz' });
+                      }}
+                      className="px-2 py-2 text-center text-[11px] font-medium text-[#625B4F] hover:bg-[#FBF8F1] hover:text-[#14532D] cursor-pointer"
+                    >
+                      Kuiz
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 divide-x divide-[#E5DEC9]">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setHoverOpen(false);
+                        setHoverDismissed(true);
+                        onExecuteAgentAction({ type: 'navigateAppPage', page: 'home' });
+                      }}
+                      className="px-2 py-2 text-center text-[11px] font-medium text-[#625B4F] hover:bg-[#FBF8F1] hover:text-[#14532D] cursor-pointer"
+                    >
+                      Utama {subjectDisplayName}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setHoverOpen(false);
+                        setHoverDismissed(true);
+                        onExecuteAgentAction({ type: 'navigateAppPage', page: 'fihris' });
+                      }}
+                      className="px-2 py-2 text-center text-[11px] font-medium text-[#625B4F] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <ListChecks className="h-3 w-3" aria-hidden="true" />
+                      <span>Kandungan</span>
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleBackToPortal}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-[#1F1D1A] hover:bg-[#FBF8F1] hover:text-[#14532D] flex items-center gap-2.5 cursor-pointer"
+                >
+                  <LayoutGrid className="h-3.5 w-3.5 text-[#625B4F] shrink-0" aria-hidden="true" />
+                  <span>Kembali ke Portal</span>
+                </button>
+              </>
+            )}
 
             <button
               type="button"
@@ -2673,14 +2933,15 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
               )}
 
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-[#1F1D1A] truncate">
+                <p className="text-xs font-semibold text-[#1F1D1A] truncate tabular-nums">
                   {compactStatusTitle}
                 </p>
-                {readingLoading && readingPercent !== null ? (
+                {(readingLoading || liveVoice.isGeneratingVoice) &&
+                activeProgressPercent !== null ? (
                   <div className="mt-1 h-1.5 w-full rounded-full bg-[#E5DEC9] overflow-hidden">
                     <div
                       className="h-full bg-[#14532D] transition-[width] duration-200"
-                      style={{ width: `${readingPercent}%` }}
+                      style={{ width: `${activeProgressPercent}%` }}
                     />
                   </div>
                 ) : liveVoice.error || error ? (
@@ -2757,7 +3018,21 @@ export const FloatingMualimWidget: React.FC<FloatingMualimWidgetProps> = ({
               {readingDownloadUrl && !readingLoading && (
                 <a
                   href={readingDownloadUrl}
-                  download={`${subjectId === 'nahu' ? 'Taudhih_Nahwi' : 'Durus_Akhlaq'}_Bab_${lesson.numberLabel}_${readingLang ?? 'ms'}_${selectedVoice}.wav`}
+                  download={`${
+                    subjectId === 'nahu'
+                      ? 'Taudhih_Nahwi'
+                      : subjectId === 'tauhid'
+                      ? 'Tauhid_Firaq'
+                      : subjectId === 'tafsir-ilmi'
+                      ? 'Tafsir_Ilmi'
+                      : subjectId === 'tafsir-nasafi'
+                      ? 'Taysir_Tafsir_Nasafi'
+                      : subjectId === 'sirah'
+                      ? 'Sirah_Nabawiyah'
+                      : subjectId === 'feqah'
+                      ? 'Feqah_Taqrib'
+                      : 'Durus_Akhlaq'
+                  }_Bab_${lesson.numberLabel}_${readingLang ?? 'ms'}_${selectedVoice}.wav`}
                   title="Muat turun fail audio WAV"
                   className="inline-flex items-center gap-1 rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2 py-1 text-[11px] font-medium text-[#14532D] hover:border-[#14532D]"
                 >

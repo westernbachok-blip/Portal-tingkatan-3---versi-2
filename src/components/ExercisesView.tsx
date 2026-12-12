@@ -45,6 +45,11 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   }, [subjectId]);
 
   const isNahu = subjectId === 'nahu';
+  const isTauhid = subjectId === 'tauhid';
+  const isTafsirIlmi = subjectId === 'tafsir-ilmi';
+  const isTafsirNasafi = subjectId === 'tafsir-nasafi';
+  const isSirah = subjectId === 'sirah';
+  const isFeqah = subjectId === 'feqah';
   const bookMeta = useMemo(() => getBookMetadata(subjectId), [subjectId]);
   const lessons = useMemo(() => getLessonsForSubject(subjectId), [subjectId]);
   const exercises = useMemo(() => getExercisesForSubject(subjectId), [subjectId]);
@@ -72,12 +77,32 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         <div>
           <p className="text-xs font-medium text-[#92641E]">
             {isNahu
-              ? 'أَسْئِلَةٌ وَتَطْبِيْقَاتٌ · Unit 1 (m.s. 4–42)'
+              ? 'أَسْئِلَةٌ وَتَطْبِيْقَاتٌ · Bab 01–10 (m.s. 4–239)'
+              : isTauhid
+              ? 'أَسْئِلَةُ المُقَرَّرِ وَامْتِحَانَاتُ الأَزْهَرِ · Bab 01–07 (m.s. 3–35)'
+              : isTafsirIlmi
+              ? 'أَسْئِلَةُ التَّفْسِيْرِ العِلْمِيِّ · Topik 01–10 (m.s. 4–38)'
+              : isTafsirNasafi
+              ? "أَسْئِلَةُ تَيْسِيْرِ تَفْسِيْرِ النَّسَفِيِّ · Pelajaran 01–38 (m.s. 3–161)"
+              : isSirah
+              ? 'الأَسْئِلَةُ الشَّامِلَةُ فِي السِّيْرَةِ النَّبَوِيَّةِ · Pelajaran 01–17 (m.s. 73–79)'
+              : isFeqah
+              ? 'أَسْئِلَةُ الفِقْهِ الشَّافِعِيِّ · Pelajaran 01–11 (m.s. 1–56)'
               : 'نَمَاذِجُ الأَسْئِلَةِ وَالتَّمْرِيْنَاتُ · m.s. 40–49'}
           </p>
           <h1 className="font-display mt-1.5 text-3xl sm:text-4xl font-semibold text-[#1F1D1A] text-balance">
             {isNahu
               ? 'Latihan & Tatbiqat Nahu'
+              : isTauhid
+              ? 'Latihan Tauhid & Soalan Peperiksaan'
+              : isTafsirIlmi
+              ? "Latihan Tafsir & I'jaz 'Ilmi"
+              : isTafsirNasafi
+              ? "Latihan Taysir Tafsir al-Nasafi (Juzuk 'Amma)"
+              : isSirah
+              ? 'Latihan Rasmi Al-Sirah al-Nabawiyyah'
+              : isFeqah
+              ? "Latihan Fiqh Syafi'i (Zakat & Nikah)"
               : 'Latihan Buku Teks & Jawapan Contoh'}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#625B4F]">

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, Eye, EyeOff, Sparkles, Volume2 } from 'lucide-react';
 import type { SubjectId, TextbookExercise } from '../types/curriculum';
 import { formatArabicText } from '../utils/arabic';
+import { QuranMp3Links } from './QuranMp3Links';
 
 interface CheckResult {
   status: string;
@@ -144,6 +145,11 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
             {formatArabicText(exercise.arabicQuestion, showHarakat)}
           </p>
         </div>
+        <QuranMp3Links
+          text={exercise.arabicQuestion}
+          onPlayVerse={onSpeakArabicText}
+          compact
+        />
         <div className="flex items-start justify-between gap-2">
           <p className="flex-1 text-sm sm:text-base font-medium text-[#1F1D1A] leading-relaxed">
             {exercise.malayQuestion}
@@ -309,6 +315,11 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
           >
             {formatArabicText(exercise.modelAnswerArabic, showHarakat)}
           </p>
+          <QuranMp3Links
+            text={exercise.modelAnswerArabic}
+            onPlayVerse={onSpeakArabicText}
+            compact
+          />
           <p className="text-sm text-[#1F1D1A] leading-relaxed">
             {exercise.modelAnswerMalay}
           </p>

@@ -33,30 +33,19 @@ export const PORTAL_SUBJECTS: PortalSubject[] = [
     arabicName: 'النَّحْوُ',
     bookTitleMalay: 'Taudhih al-Nahwi: Syarah Ibnu Aqil (Tingkatan 3)',
     bookTitleArabic: 'تَوْضِيْحُ النَّحْوِ — شَرْحُ ابْنِ عَقِيْلٍ',
-    subtitle: '10 Bab Sukatan YIK · 240 m.s. (Unit 1 Interaktif)',
+    subtitle: '10 Bab Lengkap · 240 m.s. (Bab 01–10 Interaktif)',
     available: true,
     coverTop: '#1F4167',
     coverBottom: '#132A45',
   },
   {
-    id: 'sorof',
-    malayName: 'Sorof',
-    arabicName: 'الصَّرْفُ',
-    bookTitleMalay: 'Qawaid al-Sarf al-Muyassar (Tingkatan 3)',
-    bookTitleArabic: 'قَوَاعِدُ الصَّرْفِ الْمُيَسَّرُ',
-    subtitle: 'Morfologi & Tasrif Kata Bahasa Arab',
-    available: false,
-    coverTop: '#9A4333',
-    coverBottom: '#712D21',
-  },
-  {
     id: 'sirah',
     malayName: 'Sirah Nabawiah',
     arabicName: 'السِّيْرَةُ النَّبَوِيَّةُ',
-    bookTitleMalay: 'Durus al-Sirah al-Nabawiyah (Tingkatan 3)',
-    bookTitleArabic: 'دُرُوْسُ السِّيْرَةِ النَّبَوِيَّةِ',
-    subtitle: 'Sejarah Perjalanan Rasulullah SAW',
-    available: false,
+    bookTitleMalay: 'Al-Sirah al-Nabawiyyah · Juzuk 3 (Tingkatan 3)',
+    bookTitleArabic: 'السِّيْرَةُ النَّبَوِيَّةُ لِلسَّنَةِ الثَّالِثَةِ',
+    subtitle: '17 Pelajaran Lengkap · Ghazawat, Akhlak & 7 Sahabat Agung',
+    available: true,
     coverTop: '#36717E',
     coverBottom: '#224E58',
   },
@@ -64,10 +53,10 @@ export const PORTAL_SUBJECTS: PortalSubject[] = [
     id: 'tauhid',
     malayName: 'Tauhid',
     arabicName: 'التَّوْحِيْدُ',
-    bookTitleMalay: 'Durus al-Tauhid wal-Aqidah (Tingkatan 3)',
-    bookTitleArabic: 'دُرُوْسُ التَّوْحِيْدِ وَالْعَقِيْدَةِ',
-    subtitle: 'Ilmu Akidah Ahli Sunnah wal Jamaah',
-    available: false,
+    bookTitleMalay: 'Ilmu Tauhid & Firaq Islamiyyah (Tingkatan 3)',
+    bookTitleArabic: 'عِلْمُ التَّوْحِيْدِ وَالفِرَقُ الإِسْلَامِيَّةُ',
+    subtitle: '7 Bab Lengkap · Akidah Ahl al-Sunnah wal-Jamaah',
+    available: true,
     coverTop: '#71282B',
     coverBottom: '#4E191B',
   },
@@ -75,10 +64,10 @@ export const PORTAL_SUBJECTS: PortalSubject[] = [
     id: 'feqah',
     malayName: 'Feqah',
     arabicName: 'الفِقْهُ',
-    bookTitleMalay: 'Durus al-Fiqh al-Islami (Tingkatan 3)',
-    bookTitleArabic: 'دُرُوْسُ الْفِقْهِ الإِسْلَامِيِّ',
-    subtitle: 'Hukum Ibadat & Muamalat Syariat',
-    available: false,
+    bookTitleMalay: "Taqrib Fath al-Qarib fi al-Fiqh al-Shafi'i (Tingkatan 3)",
+    bookTitleArabic: 'تَقْرِيْبُ فَتْحِ القَرِيْبِ فِي الفِقْهِ الشَّافِعِيِّ',
+    subtitle: '11 Pelajaran · Zakat, Nikah, Talak & Rujuk',
+    available: true,
     coverTop: '#4F7243',
     coverBottom: '#36502E',
   },
@@ -86,10 +75,10 @@ export const PORTAL_SUBJECTS: PortalSubject[] = [
     id: 'tafsir-nasafi',
     malayName: 'Tafsir Nasafi',
     arabicName: 'تَفْسِيْرُ النَّسَفِيِّ',
-    bookTitleMalay: 'Mukhtasar Tafsir al-Nasafi (Tingkatan 3)',
-    bookTitleArabic: 'مُخْتَصَرُ تَفْسِيْرِ النَّسَفِيِّ',
-    subtitle: 'Madarik al-Tanzil wa Haqa’iq al-Ta’wil',
-    available: false,
+    bookTitleMalay: "Taysir Tafsir al-Nasafi · Juzuk 'Amma (Tingkatan 3)",
+    bookTitleArabic: 'تَيْسِيْرُ تَفْسِيْرِ النَّسَفِيِّ (جُزْءُ عَمَّ)',
+    subtitle: "38 Pelajaran · 'Ulum al-Quran & 37 Surah Juzuk 'Amma",
+    available: true,
     coverTop: '#2D346E',
     coverBottom: '#1D224D',
   },
@@ -97,56 +86,12 @@ export const PORTAL_SUBJECTS: PortalSubject[] = [
     id: 'tafsir-ilmi',
     malayName: 'Tafsir Ilmi',
     arabicName: 'التَّفْسِيْرُ العِلْمِيُّ',
-    bookTitleMalay: 'Al-Tafsir al-Ilmi lil-Ayat al-Kauniyah (Tingkatan 3)',
-    bookTitleArabic: 'التَّفْسِيْرُ الْعِلْمِيُّ لِلْآيَاتِ الْكَوْنِيَّةِ',
-    subtitle: 'Kajian Ayat Kauniyah & Hikmah Alam',
-    available: false,
+    bookTitleMalay: "Al-Tafsir al-'Ilmi (Tingkatan 3)",
+    bookTitleArabic: 'التَّفْسِيْرُ العِلْمِيُّ لِطُلَّابِ السَّنَةِ الثَّالِثَةِ',
+    subtitle: "10 Topik Lengkap · Ayat Kauniyyah & I'jaz 'Ilmi",
+    available: true,
     coverTop: '#1A4872',
     coverBottom: '#10304E',
-  },
-  {
-    id: 'hadis',
-    malayName: 'Hadis',
-    arabicName: 'الحَدِيْثُ',
-    bookTitleMalay: 'Mukhtar al-Ahadith al-Nabawiyah (Tingkatan 3)',
-    bookTitleArabic: 'مُخْتَارُ الأَحَادِيْثِ النَّبَوِيَّةِ',
-    subtitle: 'Himpunan Hadis Pilihan & Syarah',
-    available: false,
-    coverTop: '#317655',
-    coverBottom: '#20523A',
-  },
-  {
-    id: 'mutalaah',
-    malayName: 'Mutalaah',
-    arabicName: 'المُطَالَعَةُ',
-    bookTitleMalay: 'Al-Mutalaah al-Arabiyyah (Tingkatan 3)',
-    bookTitleArabic: 'المُطَالَعَةُ الْعَرَبِيَّةُ',
-    subtitle: 'Kemahiran Bacaan & Kefahaman Arab',
-    available: false,
-    coverTop: '#953429',
-    coverBottom: '#69221A',
-  },
-  {
-    id: 'insya',
-    malayName: "Insya'",
-    arabicName: 'الإِنْشَاءُ',
-    bookTitleMalay: 'Ta’bir wal-Insya’ al-Arabi (Tingkatan 3)',
-    bookTitleArabic: 'التَّعْبِيْرُ وَالإِنْشَاءُ الْعَرَبِيُّ',
-    subtitle: 'Penulisan Karangan Bahasa Arab',
-    available: false,
-    coverTop: '#1C6C7E',
-    coverBottom: '#114A58',
-  },
-  {
-    id: 'tajwid',
-    malayName: 'Tajwid',
-    arabicName: 'التَّجْوِيْدُ',
-    bookTitleMalay: 'Ilm al-Tajwid lil-Quran al-Karim (Tingkatan 3)',
-    bookTitleArabic: 'عِلْمُ التَّجْوِيْدِ لِلْقُرْآنِ الْكَرِيْمِ',
-    subtitle: 'Hukum Bacaan & Tartil Al-Quran',
-    available: false,
-    coverTop: '#4B6A3F',
-    coverBottom: '#334A2A',
   },
 ];
 
@@ -236,6 +181,26 @@ export const PortalView: React.FC<PortalViewProps> = ({
   const nahuLesson = nahuProgress
     ? getLessonForSubject('nahu', nahuProgress.lastVisitedLessonId)
     : null;
+  const tauhidProgress = progressBySubject?.tauhid;
+  const tauhidLesson = tauhidProgress
+    ? getLessonForSubject('tauhid', tauhidProgress.lastVisitedLessonId)
+    : null;
+  const tafsirIlmiProgress = progressBySubject?.['tafsir-ilmi'];
+  const tafsirIlmiLesson = tafsirIlmiProgress
+    ? getLessonForSubject('tafsir-ilmi', tafsirIlmiProgress.lastVisitedLessonId)
+    : null;
+  const tafsirNasafiProgress = progressBySubject?.['tafsir-nasafi'];
+  const tafsirNasafiLesson = tafsirNasafiProgress
+    ? getLessonForSubject('tafsir-nasafi', tafsirNasafiProgress.lastVisitedLessonId)
+    : null;
+  const sirahProgress = progressBySubject?.sirah;
+  const sirahLesson = sirahProgress
+    ? getLessonForSubject('sirah', sirahProgress.lastVisitedLessonId)
+    : null;
+  const feqahProgress = progressBySubject?.feqah;
+  const feqahLesson = feqahProgress
+    ? getLessonForSubject('feqah', feqahProgress.lastVisitedLessonId)
+    : null;
 
   return (
     <main className="mx-auto max-w-[1360px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6 space-y-6">
@@ -282,7 +247,7 @@ export const PortalView: React.FC<PortalViewProps> = ({
         </div>
       </section>
 
-      {/* 4x3 Hardcover Kitab Grid */}
+      {/* Hardcover Kitab Grid (7 Active Kitab) */}
       <section aria-label="Senarai Mata Pelajaran Portal Tingkatan 3">
         <h2 className="sr-only">Pilih Mata Pelajaran Tingkatan 3</h2>
 
@@ -294,6 +259,16 @@ export const PortalView: React.FC<PortalViewProps> = ({
                 ? `Bab ${akhlakLesson.numberLabel}: ${akhlakLesson.malayTitle}`
                 : subject.id === 'nahu' && nahuLesson
                 ? `Bab ${nahuLesson.numberLabel}: ${nahuLesson.malayTitle}`
+                : subject.id === 'tauhid' && tauhidLesson
+                ? `Bab ${tauhidLesson.numberLabel}: ${tauhidLesson.malayTitle}`
+                : subject.id === 'tafsir-ilmi' && tafsirIlmiLesson
+                ? `Topik ${tafsirIlmiLesson.numberLabel}: ${tafsirIlmiLesson.malayTitle}`
+                : subject.id === 'tafsir-nasafi' && tafsirNasafiLesson
+                ? `Pelajaran ${tafsirNasafiLesson.numberLabel}: ${tafsirNasafiLesson.malayTitle}`
+                : subject.id === 'sirah' && sirahLesson
+                ? `Pelajaran ${sirahLesson.numberLabel}: ${sirahLesson.malayTitle}`
+                : subject.id === 'feqah' && feqahLesson
+                ? `Pelajaran ${feqahLesson.numberLabel}: ${feqahLesson.malayTitle}`
                 : subject.subtitle;
 
             return (

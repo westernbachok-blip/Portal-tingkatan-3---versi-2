@@ -7,6 +7,7 @@ import type {
   QuizQuestion,
 } from '../types/curriculum';
 import { formatArabicText } from '../utils/arabic';
+import { QuranMp3Links } from './QuranMp3Links';
 
 interface FlashcardsAndQuizModuleProps {
   scopeTitle: string;
@@ -177,7 +178,10 @@ export const FlashcardsAndQuizModule: React.FC<FlashcardsAndQuizModuleProps> = (
                   if (!flipped) {
                     onSpeakArabicText(
                       activeCard.frontArabic,
-                      `Kad Imbas · ${activeCard.backTitleMalay}`
+                      `Kad Imbas · ${activeCard.backTitleMalay}`,
+                      activeCard.frontArabic.includes('﴿')
+                        ? activeCard.dalilRef
+                        : undefined
                     );
                   } else {
                     onSpeakArabicText(
@@ -234,6 +238,12 @@ export const FlashcardsAndQuizModule: React.FC<FlashcardsAndQuizModuleProps> = (
               )}
             </button>
           </div>
+          <QuranMp3Links
+            text={activeCard.frontArabic}
+            fallbackSourceLabel={activeCard.dalilRef}
+            onPlayVerse={onSpeakArabicText}
+            compact
+          />
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#E5DEC9]">
             <div className="flex items-center gap-2">
@@ -389,6 +399,13 @@ export const FlashcardsAndQuizModule: React.FC<FlashcardsAndQuizModuleProps> = (
                         {formatArabicText(currentQuestion.questionArabic, showHarakat)}
                       </p>
                     </div>
+                  )}
+                  {currentQuestion.questionArabic && (
+                    <QuranMp3Links
+                      text={currentQuestion.questionArabic}
+                      onPlayVerse={onSpeakArabicText}
+                      compact
+                    />
                   )}
                   <div className="flex items-start justify-between gap-3">
                     <h4 className="flex-1 font-display text-lg font-semibold text-[#1F1D1A] leading-snug">

@@ -1,4 +1,11 @@
-export type SubjectId = 'akhlak' | 'nahu';
+export type SubjectId =
+  | 'akhlak'
+  | 'nahu'
+  | 'tauhid'
+  | 'tafsir-ilmi'
+  | 'tafsir-nasafi'
+  | 'sirah'
+  | 'feqah';
 
 export type MoralCategory = 'mahmudah' | 'mazmumah';
 
@@ -8,7 +15,39 @@ export type NahuUnitCategory =
   | 'maarif'
   | 'jumlah_ismiyyah';
 
-export type LessonCategory = MoralCategory | NahuUnitCategory;
+export type TauhidUnitCategory =
+  | 'manhaj_sejarah_tauhid'
+  | 'mabadi_marifah_tauhid'
+  | 'iman_islam_alam';
+
+export type TafsirIlmiUnitCategory =
+  | 'insan_kesihatan'
+  | 'alam_laut_cuaca'
+  | 'falak_angkasa';
+
+export type TafsirNasafiUnitCategory =
+  | 'ulum_al_quran'
+  | 'surah_akhirat_taklif'
+  | 'surah_tarbiyah_tazkiyah'
+  | 'surah_qisar_muawwidhat';
+
+export type SirahUnitCategory =
+  | 'ghazawat_diplomasi'
+  | 'wada_akhlak_nabawi'
+  | 'tokoh_sahabat';
+
+export type FeqahUnitCategory =
+  | 'kitab_zakat'
+  | 'kitab_nikah';
+
+export type LessonCategory =
+  | MoralCategory
+  | NahuUnitCategory
+  | TauhidUnitCategory
+  | TafsirIlmiUnitCategory
+  | TafsirNasafiUnitCategory
+  | SirahUnitCategory
+  | FeqahUnitCategory;
 
 export type ReadingMode = 'bilingual' | 'arabic' | 'malay';
 
@@ -71,6 +110,8 @@ export interface ArabicPopupState {
   loadingPercent?: number | null;
   reciterName?: string;
   titleLabel: string;
+  onlineMp3Url?: string;
+  quranVerseKey?: string;
 }
 
 export interface GlossaryItem {

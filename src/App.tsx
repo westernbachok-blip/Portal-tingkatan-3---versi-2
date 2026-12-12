@@ -193,7 +193,15 @@ export function App() {
 
     if (action.type === 'navigateAppPage') {
       if (action.subjectId && action.subjectId !== selectedSubjectId) {
-        setSelectedSubjectId(action.subjectId);
+        const nextSubject = normalizeSubjectId(action.subjectId);
+        const nextProgress = progressBySubject[nextSubject];
+        const nextLessons = getLessonsForSubject(nextSubject);
+        const savedId = nextProgress?.lastVisitedLessonId || 1;
+        const safeId = nextLessons.some((l) => l.id === savedId)
+          ? savedId
+          : (nextLessons[0]?.id ?? 1);
+        setSelectedSubjectId(nextSubject);
+        setSelectedLessonId(safeId);
       }
       if (action.page === 'muqaddimah') {
         setMuqaddimahOpen(true);
@@ -335,13 +343,26 @@ export function App() {
             >
               Muqaddimah Kitab
             </button>
-            <button
-              type="button"
-              onClick={() => handleOpenPdfModal(activeSubjectId === 'nahu' ? 4 : undefined)}
-              className="hover:text-[#14532D] cursor-pointer"
-            >
-              Salinan PDF
-            </button>
+            {Boolean(activeBookMetadata.pdfPath) && (
+              <button
+                type="button"
+                onClick={() =>
+                  handleOpenPdfModal(
+                    activeSubjectId === 'nahu'
+                      ? 4
+                      : activeSubjectId === 'tafsir-ilmi' ||
+                          activeSubjectId === 'tafsir-nasafi' ||
+                          activeSubjectId === 'sirah' ||
+                          activeSubjectId === 'feqah'
+                      ? 0
+                      : undefined
+                  )
+                }
+                className="hover:text-[#14532D] cursor-pointer"
+              >
+                Salinan PDF
+              </button>
+            )}
             <button
               type="button"
               onClick={() => handleNavigate('fihris')}
@@ -349,6 +370,16 @@ export function App() {
             >
               {activeSubjectId === 'nahu'
                 ? `Kandungan (${NAHU_TOC_CHAPTERS.length} Bab)`
+                : activeSubjectId === 'tauhid'
+                ? 'Kandungan (7 Bab)'
+                : activeSubjectId === 'tafsir-ilmi'
+                ? 'Kandungan (10 Topik)'
+                : activeSubjectId === 'tafsir-nasafi'
+                ? 'Kandungan (38 Pelajaran)'
+                : activeSubjectId === 'sirah'
+                ? 'Kandungan (17 Pelajaran)'
+                : activeSubjectId === 'feqah'
+                ? 'Kandungan (11 Pelajaran)'
                 : 'Kandungan (15 Bab)'}
             </button>
           </div>

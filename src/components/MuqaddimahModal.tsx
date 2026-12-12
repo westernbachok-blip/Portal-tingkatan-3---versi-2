@@ -50,14 +50,16 @@ export const MuqaddimahModal: React.FC<MuqaddimahModalProps> = ({
         </div>
 
         <div className="p-6 sm:p-8 space-y-6">
-          <div className="mx-auto w-full max-w-[360px] aspect-[3/2] overflow-hidden rounded-xl border border-[#E5DEC9] bg-[#F4EFE4]">
-            <img
-              src={bookMeta.manuscriptHeroPhoto}
-              alt={`Manuskrip asal ${bookMeta.malaySeriesTitle}`}
-              referrerPolicy="no-referrer"
-              className="h-full w-full object-cover"
-            />
-          </div>
+          {bookMeta.manuscriptHeroPhoto && (
+            <div className="mx-auto w-full max-w-[360px] aspect-[3/2] overflow-hidden rounded-xl border border-[#E5DEC9] bg-[#F4EFE4]">
+              <img
+                src={bookMeta.manuscriptHeroPhoto}
+                alt={`Manuskrip asal ${bookMeta.malaySeriesTitle}`}
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+              />
+            </div>
+          )}
 
           <p className="font-arabic text-center text-2xl font-bold text-[#14532D]">
             {muqaddimah.bismillahArabic}

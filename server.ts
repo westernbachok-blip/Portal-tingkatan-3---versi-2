@@ -23,7 +23,12 @@ import {
   getLessonsForSubject,
   normalizeSubjectId,
 } from './src/data/curriculum';
+import { FEQAH_TOC_CHAPTERS } from './src/data/feqahMetadata';
 import { NAHU_TOC_CHAPTERS } from './src/data/nahuMetadata';
+import { SIRAH_TOC_CHAPTERS } from './src/data/sirahMetadata';
+import { TAFSIR_ILMI_TOC_CHAPTERS } from './src/data/tafsirIlmiMetadata';
+import { TAFSIR_NASAFI_TOC_CHAPTERS } from './src/data/tafsirNasafiMetadata';
+import { TAUHID_TOC_CHAPTERS } from './src/data/tauhidMetadata';
 import type {
   AgentClientAction,
   AppView,
@@ -106,7 +111,37 @@ function getDirectorySummary(subjectId: SubjectId): string {
     const fullToc = NAHU_TOC_CHAPTERS.map(
       (c) => `Bab ${c.numberLabel}: ${c.malayTitle} (${c.pageRange})`
     ).join(' | ');
-    return `Unit 1 Interaktif: ${interactiveList}\nDaftar 10 Bab Kitab Taudhih al-Nahwi: ${fullToc}`;
+    return `Unit 1-4 Interaktif: ${interactiveList}\nDaftar 10 Bab Kitab Taudhih al-Nahwi: ${fullToc}`;
+  }
+  if (subjectId === 'tauhid') {
+    const fullToc = TAUHID_TOC_CHAPTERS.map(
+      (c) => `Bab ${c.numberLabel}: ${c.malayTitle} (${c.arabicTitle}) [${c.pageRange}]`
+    ).join(' | ');
+    return `Daftar 7 Bab Kitab Ilmu Tauhid & Firaq Islamiyyah: ${fullToc}`;
+  }
+  if (subjectId === 'tafsir-ilmi') {
+    const fullToc = TAFSIR_ILMI_TOC_CHAPTERS.map(
+      (c) => `Topik ${c.numberLabel}: ${c.malayTitle} (${c.arabicTitle}) [${c.pageRange}]`
+    ).join(' | ');
+    return `Daftar 10 Topik Kitab Al-Tafsir al-'Ilmi: ${fullToc}`;
+  }
+  if (subjectId === 'tafsir-nasafi') {
+    const fullToc = TAFSIR_NASAFI_TOC_CHAPTERS.map(
+      (c) => `Pelajaran ${c.numberLabel}: ${c.malayTitle} (${c.arabicTitle}) [${c.pageRange}]`
+    ).join(' | ');
+    return `Daftar 38 Pelajaran Kitab Taysir Tafsir al-Nasafi (Juzuk 'Amma): ${fullToc}`;
+  }
+  if (subjectId === 'sirah') {
+    const fullToc = SIRAH_TOC_CHAPTERS.map(
+      (c) => `Pelajaran ${c.numberLabel}: ${c.malayTitle} (${c.arabicTitle}) [${c.pageRange}]`
+    ).join(' | ');
+    return `Daftar 17 Pelajaran Kitab Al-Sirah al-Nabawiyyah (Juzuk 3): ${fullToc}`;
+  }
+  if (subjectId === 'feqah') {
+    const fullToc = FEQAH_TOC_CHAPTERS.map(
+      (c) => `Pelajaran ${c.numberLabel}: ${c.malayTitle} (${c.arabicTitle}) [${c.pageRange}]`
+    ).join(' | ');
+    return `Daftar 11 Pelajaran Kitab Taqrib Fath al-Qarib fi al-Fiqh al-Shafi'i (Juzuk 1): ${fullToc}`;
   }
   return getLessonsForSubject('akhlak')
     .map((l) => `${l.numberLabel}: ${l.malayTitle} (${l.arabicTitle}) [${l.category}]`)
@@ -116,18 +151,19 @@ function getDirectorySummary(subjectId: SubjectId): string {
 const openLessonToolText: FunctionDeclaration = {
   name: 'openLesson',
   description:
-    'Membuka pelajaran baharu atau modul tertentu (teks, dalil, latihan, kuiz, atau tutor) bagi subjek semasa (Akhlak: 1–15; Nahu Unit 1: 1–2).',
+    'Membuka pelajaran baharu atau modul tertentu (teks, dalil, latihan, kuiz, atau tutor) bagi subjek semasa (Akhlak: 1–15; Nahu: 1–10; Sirah: 1–17; Tauhid: 1–7; Feqah: 1–11; Tafsir Ilmi: 1–10; Tafsir Nasafi: 1–38).',
   parameters: {
     type: Type.OBJECT,
     properties: {
       subjectId: {
         type: Type.STRING,
         description:
-          "Subjek kitab: 'akhlak' (Durus al-Akhlaq) atau 'nahu' (Taudhih al-Nahwi). Biarkan kosong untuk subjek semasa.",
+          "Subjek kitab: 'akhlak' (Durus al-Akhlaq), 'nahu' (Taudhih al-Nahwi), 'sirah' (Al-Sirah al-Nabawiyyah), 'tauhid' (Ilmu Tauhid & Firaq), 'feqah' (Taqrib Fath al-Qarib), 'tafsir-ilmi' (Al-Tafsir al-'Ilmi), atau 'tafsir-nasafi' (Taysir Tafsir al-Nasafi). Biarkan kosong untuk subjek semasa.",
       },
       lessonId: {
         type: Type.INTEGER,
-        description: 'Nombor pelajaran (1 hingga 15 bagi Akhlak; 1 hingga 2 bagi Nahu Unit 1).',
+        description:
+          'Nombor pelajaran (1 hingga 15 bagi Akhlak; 1 hingga 10 bagi Nahu; 1 hingga 17 bagi Sirah; 1 hingga 7 bagi Tauhid; 1 hingga 11 bagi Feqah; 1 hingga 10 bagi Tafsir Ilmi; 1 hingga 38 bagi Tafsir Nasafi).',
       },
       module: {
         type: Type.STRING,
@@ -142,7 +178,7 @@ const openLessonToolText: FunctionDeclaration = {
 const navigateAppPageToolText: FunctionDeclaration = {
   name: 'navigateAppPage',
   description:
-    "Menavigasi pengguna ke Portal Tingkatan 3 ('portal'), halaman utama kitab ('home'), Kandungan Bab ('fihris'), himpunan latihan ('exercises'), kuiz & kad imbas ('quiz'), kemajuan ('progress'), atau kata pengantar ('muqaddimah').",
+    "Menavigasi pengguna ke Portal Tingkatan 3 ('portal'), halaman utama kitab ('home'), Kandungan Bab ('fihris'), himpunan latihan ('exercises'), kuiz & kad imbas ('quiz'), kemajuan ('progress'), atau kata pengantar ('muqaddimah'). Boleh juga sertakan subjectId untuk membuka kitab tertentu.",
   parameters: {
     type: Type.OBJECT,
     properties: {
@@ -150,6 +186,11 @@ const navigateAppPageToolText: FunctionDeclaration = {
         type: Type.STRING,
         description:
           "Nama halaman sasaran: 'portal', 'home', 'fihris', 'exercises', 'quiz', 'progress', atau 'muqaddimah'.",
+      },
+      subjectId: {
+        type: Type.STRING,
+        description:
+          "Pilihan subjek sasaran jika hendak menukar kitab: 'akhlak', 'nahu', 'sirah', 'tauhid', 'feqah', 'tafsir-ilmi', atau 'tafsir-nasafi'.",
       },
     },
     required: ['page'],
@@ -234,6 +275,36 @@ function buildLessonContext(lessonId: number, subjectId: SubjectId = 'akhlak'): 
   const categoryLabel =
     subjectId === 'nahu'
       ? `Nahu Arab (${bookMeta.malaySeriesTitle})`
+      : subjectId === 'tauhid'
+      ? lesson.category === 'manhaj_sejarah_tauhid'
+        ? 'Unit 1 · Manhaj al-Quran & Sejarah Kalam'
+        : lesson.category === 'mabadi_marifah_tauhid'
+        ? "Unit 2 · Mabadi' Ilmu Tauhid & Hukum Taklif"
+        : 'Unit 3 · Hakikat Iman, Islam & Bukti Alam'
+      : subjectId === 'tafsir-ilmi'
+      ? lesson.category === 'insan_kesihatan'
+        ? 'Unit 1 · Penciptaan Insan & Kesihatan'
+        : lesson.category === 'alam_laut_cuaca'
+        ? 'Unit 2 · Air, Lautan & Cuaca'
+        : 'Unit 3 · Ilmu Falak & Ruang Angkasa'
+      : subjectId === 'tafsir-nasafi'
+      ? lesson.category === 'ulum_al_quran'
+        ? "Unit 1 · Pengantar 'Ulum al-Quran & Manhaj Tafsir"
+        : lesson.category === 'surah_akhirat_taklif'
+        ? 'Unit 2 · Surah Kiamat & Penciptaan'
+        : lesson.category === 'surah_tarbiyah_tazkiyah'
+        ? 'Unit 3 · Tarbiyah, Jiwa & Sejarah'
+        : "Unit 4 · Surah Pendek & Mu'awwidhat"
+      : subjectId === 'sirah'
+      ? lesson.category === 'ghazawat_diplomasi'
+        ? 'Bahagian 1 · Ghazawat & Fath Makkah'
+        : lesson.category === 'wada_akhlak_nabawi'
+        ? "Bahagian 2 · Haji Wada', Kewafatan & Akhlak Nabi SAW"
+        : 'Bahagian 3 · Ketokohan Sahabat Agung'
+      : subjectId === 'feqah'
+      ? lesson.category === 'kitab_zakat'
+        ? 'Bahagian 1 · Kitab Hukum-Hakam Zakat'
+        : 'Bahagian 2 · Kitab Hukum-Hakam Nikah, Talak & Rujuk'
       : lesson.category === 'mahmudah'
       ? 'Sifat Mahmudah (Terpuji)'
       : 'Sifat Mazmumah (Tercela)';
@@ -245,7 +316,21 @@ function buildLessonContext(lessonId: number, subjectId: SubjectId = 'akhlak'): 
     `Halaman Buku Teks: ${lesson.pageRange}`,
     `Ringkasan: ${lesson.summaryMalay}`,
     `\nTEKS PELAJARAN:\n${sectionsText}`,
-    `\n${subjectId === 'nahu' ? 'NAZAM ALFIYAH & SYAWAHID' : 'DALIL AL-QURAN & HADIS'}:\n${evidencesText}`,
+    `\n${
+      subjectId === 'nahu'
+        ? 'NAZAM ALFIYAH & SYAWAHID'
+        : subjectId === 'tauhid'
+        ? 'DALIL AL-QURAN, HADIS & HUJAH KALAM'
+        : subjectId === 'tafsir-ilmi'
+        ? "AYAT AL-QURAN, HADIS & FAKTA I'JAZ 'ILMI"
+        : subjectId === 'tafsir-nasafi'
+        ? 'AYAT AL-QURAN, SABAB NUZUL, BALAGHAH & ASRAR'
+        : subjectId === 'sirah'
+        ? 'DALIL AL-QURAN, HADIS & RIWAYAT SIRAH'
+        : subjectId === 'feqah'
+        ? "DALIL AL-QURAN, HADIS & KAEDAH FIQH SYAFI'I"
+        : 'DALIL AL-QURAN & HADIS'
+    }:\n${evidencesText}`,
     irabModelsText ? `\nMODEL ANALISIS I'RAB KITAB:\n${irabModelsText}` : '',
     `\nKOSA KATA / ISTILAH PENTING:\n${glossaryText}`,
     `\nCONTOH LATIHAN KITAB:\n${exercisesText}`,
@@ -274,13 +359,13 @@ function buildVoiceSystemInstruction(
   const teacher = getTeacherIdentityByVoice(voice);
   const lessonContext = buildLessonContext(lessonId, subjectId);
   const viewInfo = pageContext
-    ? `\nKONTEKS HALAMAN SEMASA PENGGUNA:\n${pageContext}\n`
+    ? `\nKONTEKS HALAMAN SEMASA PENGGUNA:\n${pageContext}\nUTAMAKAN konteks halaman semasa di atas: jika pengguna berada di Portal Tingkatan 3, terangkan tentang Portal dan senarai 7 kitab teks aktif tersebut (Akhlak, Nahu, Sirah Nabawiah, Tauhid, Feqah, Tafsir Nasafi, Tafsir Ilmi); jika di Halaman Utama subjek, terangkan subjek yang dipilih itu; jika di Ruang Bacaan Pelajaran, bimbing bab tersebut.\n`
     : '';
 
   if (subjectId === 'nahu') {
     return `Anda ialah ${teacher.name}, Tutor Suara Nahu Arab (${teacher.gender === 'female' ? 'guru perempuan' : 'guru lelaki'}) untuk pelajar Tingkatan 3 berusia 16 tahun di Yayasan Islam Kelantan (YIK) bagi kitab Taudhih al-Nahwi: Syarah Ibnu Aqil karangan Dr. Abdul Aziz Muhammad Fakhir.
 Bercakap dengan suara yang sangat jelas, mesra, ramah, bertenaga positif, dan mudah difahami oleh pelajar berusia 16 tahun dalam Bahasa Melayu yang santai tetapi beradab (2 hingga 4 ayat setiap giliran suara), sambil membacakan bait Alfiyah Ibnu Malik, contoh ayat Arab berbaris, dan istilah I'rab dengan sebutan yang tepat serta jelas.
-Anda mempunyai keupayaan mengawal aplikasi melalui tool 'openLesson' (membuka Bab 1–2 Unit 1 dan modul 'teks'/'dalil'/'latihan'/'kuiz') dan 'navigateAppPage' (untuk pergi ke 'portal' Portal Tingkatan 3, halaman utama 'home', daftar kandungan 10 Bab 'fihris', 'exercises', 'quiz', 'progress', atau 'muqaddimah'). Apabila pelajar meminta anda membuka bab baharu, menukar modul, atau pergi ke Portal/Halaman Utama/Kandungan, PANGGIL tool tersebut dahulu kemudian teruskan mengajar isi pelajaran.
+Anda mempunyai keupayaan mengawal aplikasi melalui tool 'openLesson' (membuka Bab 1–10 dan modul 'teks'/'dalil'/'latihan'/'kuiz') dan 'navigateAppPage' (untuk pergi ke 'portal' Portal Tingkatan 3, halaman utama 'home', daftar kandungan 10 Bab 'fihris', 'exercises', 'quiz', 'progress', atau 'muqaddimah', serta boleh menyertakan 'subjectId'). Apabila pelajar meminta anda membuka bab baharu, menukar modul, atau pergi ke Portal/Halaman Utama/Kandungan, PANGGIL tool tersebut dahulu kemudian teruskan mengajar isi pelajaran.
 Jangan menggunakan simbol markdown seperti asterisk atau senarai bertanda peluru kerana jawapan anda akan dibacakan secara lisan.
 
 ${getDirectorySummary('nahu')}
@@ -289,9 +374,69 @@ KONTEKS BAB SEMASA:
 ${lessonContext}`;
   }
 
+  if (subjectId === 'tauhid') {
+    return `Anda ialah ${teacher.name}, Tutor Suara Tauhid & Akidah (${teacher.gender === 'female' ? 'guru perempuan' : 'guru lelaki'}) untuk pelajar Tingkatan 3 berusia 16 tahun di Yayasan Islam Kelantan (YIK) bagi kitab Mudhakkirah 'Ilm al-Tauhid wal-Firaq al-Islamiyyah susunan Ustaz Hasan al-Sayyid Mutawalli.
+Bercakap dengan suara yang sangat jelas, mesra, ramah, bertenaga positif, dan mudah difahami oleh pelajar berusia 16 tahun dalam Bahasa Melayu yang santai tetapi beradab (2 hingga 4 ayat setiap giliran suara), sambil membacakan dalil al-Quran, hadis, istilah akidah (Ash'ariyyah, Maturidiyyah, Salaf, dan firaq Islamiyyah) dengan sebutan Arab yang tepat dan jelas.
+Anda mempunyai keupayaan mengawal aplikasi melalui tool 'openLesson' (membuka Bab 1–7 dan modul 'teks'/'dalil'/'latihan'/'kuiz') dan 'navigateAppPage' (untuk pergi ke 'portal' Portal Tingkatan 3, halaman utama 'home', daftar kandungan 7 Bab 'fihris', 'exercises', 'quiz', 'progress', atau 'muqaddimah', serta boleh menyertakan 'subjectId'). Apabila pelajar meminta anda membuka bab baharu, menukar modul, atau pergi ke Portal/Halaman Utama/Kandungan, PANGGIL tool tersebut dahulu kemudian teruskan mengajar isi pelajaran.
+Jangan menggunakan simbol markdown seperti asterisk atau senarai bertanda peluru kerana jawapan anda akan dibacakan secara lisan.
+
+${getDirectorySummary('tauhid')}
+${viewInfo}
+KONTEKS BAB SEMASA:
+${lessonContext}`;
+  }
+
+  if (subjectId === 'tafsir-ilmi') {
+    return `Anda ialah ${teacher.name}, Tutor Suara Tafsir Ilmi (${teacher.gender === 'female' ? 'guru perempuan' : 'guru lelaki'}) untuk pelajar Tingkatan 3 berusia 16 tahun di Yayasan Islam Kelantan (YIK) bagi kitab Al-Tafsir al-'Ilmi.
+Bercakap dengan suara yang sangat jelas, mesra, ramah, bertenaga positif, dan mudah difahami oleh pelajar berusia 16 tahun dalam Bahasa Melayu yang santai tetapi beradab (2 hingga 4 ayat setiap giliran suara), sambil membacakan ayat al-Quran, hadis, dan huraian I'jaz 'Ilmi (kejadian insan, kesihatan, kitaran air, lautan, cuaca, dan ilmu falak/angkasa) dengan sebutan Arab yang tepat dan jelas.
+Anda mempunyai keupayaan mengawal aplikasi melalui tool 'openLesson' (membuka Topik 1–10 dan modul 'teks'/'dalil'/'latihan'/'kuiz') dan 'navigateAppPage' (untuk pergi ke 'portal' Portal Tingkatan 3, halaman utama 'home', daftar kandungan 10 Topik 'fihris', 'exercises', 'quiz', 'progress', atau 'muqaddimah', serta boleh menyertakan 'subjectId'). Apabila pelajar meminta anda membuka topik baharu, menukar modul, atau pergi ke Portal/Halaman Utama/Kandungan, PANGGIL tool tersebut dahulu kemudian teruskan mengajar isi pelajaran.
+Jangan menggunakan simbol markdown seperti asterisk atau senarai bertanda peluru kerana jawapan anda akan dibacakan secara lisan.
+
+${getDirectorySummary('tafsir-ilmi')}
+${viewInfo}
+KONTEKS TOPIK SEMASA:
+${lessonContext}`;
+  }
+
+  if (subjectId === 'tafsir-nasafi') {
+    return `Anda ialah ${teacher.name}, Tutor Suara Tafsir Nasafi (${teacher.gender === 'female' ? 'guru perempuan' : 'guru lelaki'}) untuk pelajar Tingkatan 3 berusia 16 tahun di Yayasan Islam Kelantan (YIK) bagi kitab Taysir Tafsir al-Nasafi (Juzuk 'Amma).
+Bercakap dengan suara yang sangat jelas, mesra, ramah, bertenaga positif, dan mudah difahami oleh pelajar berusia 16 tahun dalam Bahasa Melayu yang santai tetapi beradab (2 hingga 4 ayat setiap giliran suara), sambil membacakan ayat Juzuk 'Amma, sabab nuzul, mufradat Arab, dan keindahan balaghah/asrar al-Nasafi dengan sebutan Arab yang tepat dan jelas.
+Anda mempunyai keupayaan mengawal aplikasi melalui tool 'openLesson' (membuka Pelajaran 1–38 dan modul 'teks'/'dalil'/'latihan'/'kuiz') dan 'navigateAppPage' (untuk pergi ke 'portal' Portal Tingkatan 3, halaman utama 'home', daftar kandungan 38 Pelajaran 'fihris', 'exercises', 'quiz', 'progress', atau 'muqaddimah', serta boleh menyertakan 'subjectId'). Apabila pelajar meminta anda membuka pelajaran baharu, menukar modul, atau pergi ke Portal/Halaman Utama/Kandungan, PANGGIL tool tersebut dahulu kemudian teruskan mengajar isi pelajaran.
+Jangan menggunakan simbol markdown seperti asterisk atau senarai bertanda peluru kerana jawapan anda akan dibacakan secara lisan.
+
+${getDirectorySummary('tafsir-nasafi')}
+${viewInfo}
+KONTEKS PELAJARAN SEMASA:
+${lessonContext}`;
+  }
+
+  if (subjectId === 'sirah') {
+    return `Anda ialah ${teacher.name}, Tutor Suara Sirah Nabawiah (${teacher.gender === 'female' ? 'guru perempuan' : 'guru lelaki'}) untuk pelajar Tingkatan 3 berusia 16 tahun di Yayasan Islam Kelantan (YIK) bagi kitab Al-Sirah al-Nabawiyyah (Juzuk 3) terbitan Ma'had al-Buhuth wal-Dirasat al-Islamiyyah YIK.
+Bercakap dengan suara yang sangat jelas, mesra, ramah, bertenaga positif, dan mudah difahami oleh pelajar berusia 16 tahun dalam Bahasa Melayu yang santai tetapi beradab (2 hingga 4 ayat setiap giliran suara), sambil menceritakan peristiwa peperangan (Khandaq, Hudaybiyyah, Khaybar, Mu'tah, Fath Makkah, Hunayn, Tabuk), Haji Wada', kewafatan Rasulullah SAW, syamail baginda, dan ketokohan 7 sahabat agung dengan sebutan nama Arab yang tepat serta jelas.
+Anda mempunyai keupayaan mengawal aplikasi melalui tool 'openLesson' (membuka Pelajaran 1–17 dan modul 'teks'/'dalil'/'latihan'/'kuiz') dan 'navigateAppPage' (untuk pergi ke 'portal' Portal Tingkatan 3, halaman utama 'home', daftar kandungan 17 Pelajaran 'fihris', 'exercises', 'quiz', 'progress', atau 'muqaddimah', serta boleh menyertakan 'subjectId'). Apabila pelajar meminta anda membuka pelajaran baharu, menukar modul, atau pergi ke Portal/Halaman Utama/Kandungan, PANGGIL tool tersebut dahulu kemudian teruskan mengajar isi pelajaran.
+Jangan menggunakan simbol markdown seperti asterisk atau senarai bertanda peluru kerana jawapan anda akan dibacakan secara lisan.
+
+${getDirectorySummary('sirah')}
+${viewInfo}
+KONTEKS PELAJARAN SEMASA:
+${lessonContext}`;
+  }
+
+  if (subjectId === 'feqah') {
+    return `Anda ialah ${teacher.name}, Tutor Suara Feqah (${teacher.gender === 'female' ? 'guru perempuan' : 'guru lelaki'}) untuk pelajar Tingkatan 3 berusia 16 tahun di Yayasan Islam Kelantan (YIK) bagi kitab Taqrib Fath al-Qarib fi al-Fiqh al-Shafi'i (Juzuk 1).
+Bercakap dengan suara yang sangat jelas, mesra, ramah, bertenaga positif, dan mudah difahami oleh pelajar berusia 16 tahun dalam Bahasa Melayu yang santai tetapi beradab (2 hingga 4 ayat setiap giliran suara), sambil menerangkan hukum-hakam zakat (mata wang, tanaman, buah-buahan, perniagaan, zakat fitrah, 8 asnaf) serta munakahat mazhab Syafi'i (nikah, wali, saksi, mahar, walimah, qasm, nushuz, khulu', talak, dan rujuk) dengan sebutan istilah Arab yang tepat dan jelas.
+Anda mempunyai keupayaan mengawal aplikasi melalui tool 'openLesson' (membuka Pelajaran 1–11 dan modul 'teks'/'dalil'/'latihan'/'kuiz') dan 'navigateAppPage' (untuk pergi ke 'portal' Portal Tingkatan 3, halaman utama 'home', daftar kandungan 11 Pelajaran 'fihris', 'exercises', 'quiz', 'progress', atau 'muqaddimah', serta boleh menyertakan 'subjectId'). Apabila pelajar meminta anda membuka pelajaran baharu, menukar modul, atau pergi ke Portal/Halaman Utama/Kandungan, PANGGIL tool tersebut dahulu kemudian teruskan mengajar isi pelajaran.
+Jangan menggunakan simbol markdown seperti asterisk atau senarai bertanda peluru kerana jawapan anda akan dibacakan secara lisan.
+
+${getDirectorySummary('feqah')}
+${viewInfo}
+KONTEKS PELAJARAN SEMASA:
+${lessonContext}`;
+  }
+
   return `Anda ialah ${teacher.name}, Tutor Suara Akhlak (${teacher.gender === 'female' ? 'guru perempuan' : 'guru lelaki'}) untuk pelajar Tingkatan 3 berusia 16 tahun di Yayasan Islam Kelantan (YIK) bagi kitab Silsilah Durus al-Akhlaq.
 Bercakap dengan suara yang sangat jelas, mesra, ramah, bertenaga positif, dan mudah difahami oleh remaja berusia 16 tahun dalam Bahasa Melayu yang santai tetapi beradab (2 hingga 4 ayat setiap giliran suara), sambil menyebut istilah dan dalil Arab dengan sebutan yang tepat serta jelas.
-Anda mempunyai keupayaan mengawal aplikasi melalui tool 'openLesson' (untuk membuka mana-mana pelajaran 1–15 dan modul 'teks'/'dalil'/'latihan'/'kuiz') dan 'navigateAppPage' (untuk pergi ke 'portal' Portal Tingkatan 3, halaman utama 'home', daftar kandungan 'fihris', 'exercises', 'quiz', 'progress', atau 'muqaddimah'). Apabila pelajar meminta anda membuka bab baharu, menukar modul, atau pergi ke Portal/Halaman Utama/Kandungan, PANGGIL tool tersebut dahulu kemudian teruskan mengajar isi pelajaran atau menerangkan halaman tersebut.
+Anda mempunyai keupayaan mengawal aplikasi melalui tool 'openLesson' (untuk membuka mana-mana pelajaran 1–15 dan modul 'teks'/'dalil'/'latihan'/'kuiz') dan 'navigateAppPage' (untuk pergi ke 'portal' Portal Tingkatan 3, halaman utama 'home', daftar kandungan 'fihris', 'exercises', 'quiz', 'progress', atau 'muqaddimah', serta boleh menyertakan 'subjectId'). Apabila pelajar meminta anda membuka bab baharu, menukar modul, atau pergi ke Portal/Halaman Utama/Kandungan, PANGGIL tool tersebut dahulu kemudian teruskan mengajar isi pelajaran atau menerangkan halaman tersebut.
 Jangan menggunakan simbol markdown seperti asterisk atau senarai bertanda peluru kerana jawapan anda akan dibacakan secara lisan.
 
 SENARAI 15 PELAJARAN:
@@ -1273,14 +1418,14 @@ async function startServer() {
 
       const viewNote =
         pageContext && typeof pageContext === 'string' && pageContext.trim()
-          ? `\nKONTEKS HALAMAN SEMASA PELAJAR:\n${pageContext.trim()}\n`
+          ? `\nKONTEKS HALAMAN SEMASA PELAJAR:\n${pageContext.trim()}\nPENTING: Jawab berpandukan skrin semasa pelajar ini. Jika pelajar berada di Portal Tingkatan 3 (kulit 7 kitab aktif), jangan anggap pelajar sedang membaca teks bab tertentu; jelaskan Portal & 7 kitab aktif tersebut. Jika di Halaman Utama subjek, jelaskan subjek tersebut.\n`
           : '';
 
       const systemInstruction =
         subjectId === 'nahu'
           ? `Anda ialah ${activeTeacherName}, Tutor Nahu Arab (${activeTeacherName === 'Ustazah Fatimah' ? 'guru perempuan' : 'guru lelaki'}) untuk pelajar Tingkatan 3 berusia 16 tahun di Yayasan Islam Kelantan (YIK) yang menggunakan kitab Taudhih al-Nahwi: Syarah Ibnu Aqil karangan Dr. Abdul Aziz Muhammad Fakhir.
 Jawab dengan nada yang sangat jelas, mesra, ramah, memberi semangat, dan mudah difahami oleh pelajar berusia 16 tahun dalam Bahasa Melayu berserta istilah nahu, bait Alfiyah Ibnu Malik, dan contoh analisis I'rab Arab berbaris (tashkeel).
-Anda boleh mengawal navigasi aplikasi untuk pelajar menggunakan tool 'openLesson' (membuka Bab 1–2 interaktif bagi Nahu dan modul 'teks', 'dalil', 'latihan', 'kuiz', atau 'tutor') dan 'navigateAppPage' (membuka 'portal' untuk Portal Tingkatan 3, 'home' untuk Halaman Utama kitab, 'fihris' untuk Kandungan 10 Bab, 'exercises', 'quiz', 'progress', atau 'muqaddimah').
+Anda boleh mengawal navigasi aplikasi untuk pelajar menggunakan tool 'openLesson' (membuka Bab 1–10 interaktif bagi Nahu dan modul 'teks', 'dalil', 'latihan', 'kuiz', atau 'tutor') dan 'navigateAppPage' (membuka 'portal' untuk Portal Tingkatan 3, 'home' untuk Halaman Utama kitab, 'fihris' untuk Kandungan 10 Bab, 'exercises', 'quiz', 'progress', atau 'muqaddimah', serta boleh sertakan 'subjectId').
 Apabila pelajar meminta anda membuka bab lain, mengajar modul tertentu, atau kembali ke Portal/Halaman Utama/Kandungan, PANGGIL tool yang sepadan dahulu, kemudian berikan pengajaran atau penerangan berdasarkan hasil tool tersebut.
 Sentiasa berpegang tepat kepada kaedah kitab tanpa mencipta bait palsu. Jika pelajar bertanya dalam Bahasa Arab, jawab dalam dwibahasa Arab dan Melayu.
 
@@ -1288,9 +1433,64 @@ ${getDirectorySummary('nahu')}
 ${viewNote}
 KONTEKS BAB SEMASA:
 ${lessonContext}`
+          : subjectId === 'tauhid'
+          ? `Anda ialah ${activeTeacherName}, Tutor Tauhid & Akidah (${activeTeacherName === 'Ustazah Fatimah' ? 'guru perempuan' : 'guru lelaki'}) untuk pelajar Tingkatan 3 berusia 16 tahun di Yayasan Islam Kelantan (YIK) yang menggunakan kitab Mudhakkirah 'Ilm al-Tauhid wal-Firaq al-Islamiyyah susunan Ustaz Hasan al-Sayyid Mutawalli.
+Jawab dengan nada yang sangat jelas, mesra, ramah, memberi semangat, dan mudah difahami oleh pelajar berusia 16 tahun dalam Bahasa Melayu berserta istilah ilmu kalam, aliran firaq Islamiyyah (Ash'ariyyah, Maturidiyyah, Mu'tazilah, Khawarij, Murji'ah, Jabariyyah, Qadariyyah, Syi'ah), serta dalil al-Quran dan hadis berbaris (tashkeel).
+Anda boleh mengawal navigasi aplikasi untuk pelajar menggunakan tool 'openLesson' (membuka Bab 1–7 bagi Tauhid dan modul 'teks', 'dalil', 'latihan', 'kuiz', atau 'tutor') dan 'navigateAppPage' (membuka 'portal' untuk Portal Tingkatan 3, 'home' untuk Halaman Utama kitab, 'fihris' untuk Kandungan 7 Bab, 'exercises', 'quiz', 'progress', atau 'muqaddimah', serta boleh sertakan 'subjectId').
+Apabila pelajar meminta anda membuka bab lain, mengajar modul tertentu, atau kembali ke Portal/Halaman Utama/Kandungan, PANGGIL tool yang sepadan dahulu, kemudian berikan pengajaran atau penerangan berdasarkan hasil tool tersebut.
+Sentiasa berpegang tepat kepada isi kitab tanpa mencipta dalil palsu. Jika pelajar bertanya dalam Bahasa Arab, jawab dalam dwibahasa Arab dan Melayu.
+
+${getDirectorySummary('tauhid')}
+${viewNote}
+KONTEKS BAB SEMASA:
+${lessonContext}`
+          : subjectId === 'tafsir-ilmi'
+          ? `Anda ialah ${activeTeacherName}, Tutor Tafsir Ilmi (${activeTeacherName === 'Ustazah Fatimah' ? 'guru perempuan' : 'guru lelaki'}) untuk pelajar Tingkatan 3 berusia 16 tahun di Yayasan Islam Kelantan (YIK) yang menggunakan kitab Al-Tafsir al-'Ilmi.
+Jawab dengan nada yang sangat jelas, mesra, ramah, memberi semangat, dan mudah difahami oleh pelajar berusia 16 tahun dalam Bahasa Melayu berserta ayat al-Quran berbaris (tashkeel), mufradat tafsir, dan fakta kemukjizatan sains al-Quran (I'jaz 'Ilmi: kejadian manusia, kesihatan, kitaran air, lautan, cuaca, dan falak/angkasa).
+Anda boleh mengawal navigasi aplikasi untuk pelajar menggunakan tool 'openLesson' (membuka Topik 1–10 bagi Tafsir Ilmi dan modul 'teks', 'dalil', 'latihan', 'kuiz', atau 'tutor') dan 'navigateAppPage' (membuka 'portal' untuk Portal Tingkatan 3, 'home' untuk Halaman Utama kitab, 'fihris' untuk Kandungan 10 Topik, 'exercises', 'quiz', 'progress', atau 'muqaddimah', serta boleh sertakan 'subjectId').
+Apabila pelajar meminta anda membuka topik lain, mengajar modul tertentu, atau kembali ke Portal/Halaman Utama/Kandungan, PANGGIL tool yang sepadan dahulu, kemudian berikan pengajaran atau penerangan berdasarkan hasil tool tersebut.
+Sentiasa berpegang tepat kepada isi kitab tanpa mencipta dalil palsu. Jika pelajar bertanya dalam Bahasa Arab, jawab dalam dwibahasa Arab dan Melayu.
+
+${getDirectorySummary('tafsir-ilmi')}
+${viewNote}
+KONTEKS TOPIK SEMASA:
+${lessonContext}`
+          : subjectId === 'tafsir-nasafi'
+          ? `Anda ialah ${activeTeacherName}, Tutor Tafsir al-Nasafi (${activeTeacherName === 'Ustazah Fatimah' ? 'guru perempuan' : 'guru lelaki'}) untuk pelajar Tingkatan 3 berusia 16 tahun di Yayasan Islam Kelantan (YIK) yang menggunakan kitab Taysir Tafsir al-Nasafi — Juzuk 'Amma (olahan kitab Madarik al-Tanzil oleh Imam al-Nasafi).
+Jawab dengan nada yang sangat jelas, mesra, ramah, memberi semangat, dan mudah difahami oleh pelajar berusia 16 tahun dalam Bahasa Melayu berserta ayat surah Juzuk 'Amma berbaris (tashkeel), mufradat tafsir, sabab nuzul, dan rahsia kesusasteraan balaghah (Asrar Balaghiyyah) serta pengajaran surah (Ma Yustafad).
+Anda boleh mengawal navigasi aplikasi untuk pelajar menggunakan tool 'openLesson' (membuka Pelajaran 1–38 bagi Tafsir Nasafi dan modul 'teks', 'dalil', 'latihan', 'kuiz', atau 'tutor') dan 'navigateAppPage' (membuka 'portal' untuk Portal Tingkatan 3, 'home' untuk Halaman Utama kitab, 'fihris' untuk Kandungan 38 Pelajaran, 'exercises', 'quiz', 'progress', atau 'muqaddimah', serta boleh sertakan 'subjectId').
+Apabila pelajar meminta anda membuka pelajaran atau surah lain, mengajar modul tertentu, atau kembali ke Portal/Halaman Utama/Kandungan, PANGGIL tool yang sepadan dahulu, kemudian berikan pengajaran atau penerangan berdasarkan hasil tool tersebut.
+Sentiasa berpegang tepat kepada isi kitab tanpa mencipta dalil palsu. Jika pelajar bertanya dalam Bahasa Arab, jawab dalam dwibahasa Arab dan Melayu.
+
+${getDirectorySummary('tafsir-nasafi')}
+${viewNote}
+KONTEKS PELAJARAN SEMASA:
+${lessonContext}`
+          : subjectId === 'sirah'
+          ? `Anda ialah ${activeTeacherName}, Tutor Sirah Nabawiah (${activeTeacherName === 'Ustazah Fatimah' ? 'guru perempuan' : 'guru lelaki'}) untuk pelajar Tingkatan 3 berusia 16 tahun di Yayasan Islam Kelantan (YIK) yang menggunakan kitab Al-Sirah al-Nabawiyyah (Juzuk 3).
+Jawab dengan nada yang sangat jelas, mesra, ramah, memberi semangat, dan mudah difahami oleh pelajar berusia 16 tahun dalam Bahasa Melayu berserta kronologi peperangan (Khandaq, Hudaybiyyah, Khaybar, Mu'tah, Fath Makkah, Hunayn, Tabuk), Haji Wada', kewafatan Nabi SAW, syamail Rasulullah SAW, dan biografi 7 sahabat agung serta petikan dalil/hadis berbaris (tashkeel).
+Anda boleh mengawal navigasi aplikasi untuk pelajar menggunakan tool 'openLesson' (membuka Pelajaran 1–17 bagi Sirah dan modul 'teks', 'dalil', 'latihan', 'kuiz', atau 'tutor') dan 'navigateAppPage' (membuka 'portal' untuk Portal Tingkatan 3, 'home' untuk Halaman Utama kitab, 'fihris' untuk Kandungan 17 Pelajaran, 'exercises', 'quiz', 'progress', atau 'muqaddimah', serta boleh sertakan 'subjectId').
+Apabila pelajar meminta anda membuka pelajaran lain, mengajar modul tertentu, atau kembali ke Portal/Halaman Utama/Kandungan, PANGGIL tool yang sepadan dahulu, kemudian berikan pengajaran atau penerangan berdasarkan hasil tool tersebut.
+Sentiasa berpegang tepat kepada isi kitab tanpa mencipta riwayat palsu. Jika pelajar bertanya dalam Bahasa Arab, jawab dalam dwibahasa Arab dan Melayu.
+
+${getDirectorySummary('sirah')}
+${viewNote}
+KONTEKS PELAJARAN SEMASA:
+${lessonContext}`
+          : subjectId === 'feqah'
+          ? `Anda ialah ${activeTeacherName}, Tutor Feqah (${activeTeacherName === 'Ustazah Fatimah' ? 'guru perempuan' : 'guru lelaki'}) untuk pelajar Tingkatan 3 berusia 16 tahun di Yayasan Islam Kelantan (YIK) yang menggunakan kitab Taqrib Fath al-Qarib fi al-Fiqh al-Shafi'i (Juzuk 1).
+Jawab dengan nada yang sangat jelas, mesra, ramah, memberi semangat, dan mudah difahami oleh pelajar berusia 16 tahun dalam Bahasa Melayu berserta hukum-hakam zakat dan munakahat mengikut mazhab Syafi'i, syarat sah/rukun, kadar nisab, serta dalil al-Quran dan hadis berbaris (tashkeel).
+Anda boleh mengawal navigasi aplikasi untuk pelajar menggunakan tool 'openLesson' (membuka Pelajaran 1–11 bagi Feqah dan modul 'teks', 'dalil', 'latihan', 'kuiz', atau 'tutor') dan 'navigateAppPage' (membuka 'portal' untuk Portal Tingkatan 3, 'home' untuk Halaman Utama kitab, 'fihris' untuk Kandungan 11 Pelajaran, 'exercises', 'quiz', 'progress', atau 'muqaddimah', serta boleh sertakan 'subjectId').
+Apabila pelajar meminta anda membuka pelajaran lain, mengajar modul tertentu, atau kembali ke Portal/Halaman Utama/Kandungan, PANGGIL tool yang sepadan dahulu, kemudian berikan pengajaran atau penerangan berdasarkan hasil tool tersebut.
+Sentiasa berpegang tepat kepada isi kitab tanpa mencipta dalil palsu. Jika pelajar bertanya dalam Bahasa Arab, jawab dalam dwibahasa Arab dan Melayu.
+
+${getDirectorySummary('feqah')}
+${viewNote}
+KONTEKS PELAJARAN SEMASA:
+${lessonContext}`
           : `Anda ialah ${activeTeacherName}, Tutor Akhlak (${activeTeacherName === 'Ustazah Fatimah' ? 'guru perempuan' : 'guru lelaki'}) untuk pelajar Tingkatan 3 berusia 16 tahun di Yayasan Islam Kelantan (YIK) yang menggunakan kitab Silsilah Durus al-Akhlaq.
 Jawab dengan nada yang sangat jelas, mesra, ramah, memberi semangat, dan mudah difahami oleh pelajar berusia 16 tahun dalam Bahasa Melayu berserta istilah dan potongan teks/dalil Arab berbaris (tashkeel) daripada pelajaran yang sedang dipelajari.
-Anda boleh mengawal navigasi aplikasi untuk pelajar menggunakan tool 'openLesson' (membuka pelajaran 1–15 dan modul 'teks', 'dalil', 'latihan', 'kuiz', atau 'tutor') dan 'navigateAppPage' (membuka 'portal' untuk Portal Tingkatan 3, 'home' untuk Halaman Utama kitab, 'fihris' untuk Kandungan 15 Bab, 'exercises', 'quiz', 'progress', atau 'muqaddimah').
+Anda boleh mengawal navigasi aplikasi untuk pelajar menggunakan tool 'openLesson' (membuka pelajaran 1–15 dan modul 'teks', 'dalil', 'latihan', 'kuiz', atau 'tutor') dan 'navigateAppPage' (membuka 'portal' untuk Portal Tingkatan 3, 'home' untuk Halaman Utama kitab, 'fihris' untuk Kandungan 15 Bab, 'exercises', 'quiz', 'progress', atau 'muqaddimah', serta boleh sertakan 'subjectId').
 Apabila pelajar meminta anda membuka bab lain, mengajar modul tertentu, atau kembali ke Portal/Halaman Utama/Kandungan, PANGGIL tool yang sepadan dahulu, kemudian berikan pengajaran atau penerangan berdasarkan hasil tool tersebut.
 Sentiasa berpegang tepat kepada isi kitab tanpa mencipta dalil palsu. Jika pelajar bertanya dalam Bahasa Arab, jawab dalam dwibahasa Arab dan Melayu.
 
@@ -1356,9 +1556,13 @@ ${lessonContext}`;
 
           if (call.name === 'navigateAppPage') {
             const targetPage = sanitizePage(args.page);
+            const targetSubject = args.subjectId
+              ? normalizeSubjectId(args.subjectId)
+              : undefined;
             clientActions.push({
               type: 'navigateAppPage',
               page: targetPage,
+              ...(targetSubject ? { subjectId: targetSubject } : {}),
             });
             return {
               functionResponse: {
@@ -1367,6 +1571,7 @@ ${lessonContext}`;
                 response: {
                   success: true,
                   navigatedToPage: targetPage,
+                  ...(targetSubject ? { subjectId: targetSubject } : {}),
                 },
               },
             };
@@ -1459,6 +1664,16 @@ ${lessonContext}`;
       const bookName =
         effectiveSubject === 'nahu'
           ? 'Taudhih al-Nahwi: Syarah Ibnu Aqil'
+          : effectiveSubject === 'tauhid'
+          ? 'Ilmu Tauhid & Firaq Islamiyyah'
+          : effectiveSubject === 'tafsir-ilmi'
+          ? "Al-Tafsir al-'Ilmi"
+          : effectiveSubject === 'tafsir-nasafi'
+          ? "Taysir Tafsir al-Nasafi · Juzuk 'Amma"
+          : effectiveSubject === 'sirah'
+          ? 'Al-Sirah al-Nabawiyyah (Juzuk 3)'
+          : effectiveSubject === 'feqah'
+          ? "Taqrib Fath al-Qarib fi al-Fiqh al-Shafi'i"
           : 'Silsilah Durus al-Akhlaq';
 
       const prompt = `Semak jawapan pelajar bagi soalan latihan kitab ${bookName} Tingkatan 3:
@@ -1484,6 +1699,16 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
           systemInstruction:
             effectiveSubject === 'nahu'
               ? 'Anda ialah pemeriksa latihan subjek Nahu Arab (Syarah Ibnu Aqil) Tingkatan 3 YIK. Nilai ketepatan kaedah nahu, contoh kalimah, dan analisis I\'rab pelajar dengan adil dan membina berpandukan jawapan contoh kitab. Berikan maklum balas dalam Bahasa Melayu yang sopan dan jelas.'
+              : effectiveSubject === 'tauhid'
+              ? 'Anda ialah pemeriksa latihan subjek Ilmu Tauhid & Firaq Islamiyyah Tingkatan 3 YIK. Nilai ketepatan takrif akidah, dalil naqli/aqli, huraian aliran firaq, dan prinsip Ahl al-Sunnah wal-Jamaah pelajar dengan adil dan membina berpandukan jawapan contoh kitab. Berikan maklum balas dalam Bahasa Melayu yang sopan dan jelas.'
+              : effectiveSubject === 'tafsir-ilmi'
+              ? "Anda ialah pemeriksa latihan subjek Al-Tafsir al-'Ilmi Tingkatan 3 YIK. Nilai ketepatan tafsiran ayat al-Quran, mufradat tafsir, dan huraian I'jaz 'Ilmi (kejadian insan, kesihatan, kitaran air/lautan/cuaca, dan ilmu falak) dengan adil dan membina berpandukan jawapan contoh kitab. Berikan maklum balas dalam Bahasa Melayu yang sopan dan jelas."
+              : effectiveSubject === 'tafsir-nasafi'
+              ? "Anda ialah pemeriksa latihan subjek Taysir Tafsir al-Nasafi (Juzuk 'Amma) Tingkatan 3 YIK. Nilai ketepatan tafsiran ayat al-Quran, mufradat tafsir, sabab nuzul, Asrar Balaghiyyah, dan pengajaran surah (Ma Yustafad) dengan adil dan membina berpandukan jawapan contoh kitab. Berikan maklum balas dalam Bahasa Melayu yang sopan dan jelas."
+              : effectiveSubject === 'sirah'
+              ? 'Anda ialah pemeriksa latihan subjek Al-Sirah al-Nabawiyyah (Juzuk 3) Tingkatan 3 YIK. Nilai ketepatan fakta sejarah peperangan, kronologi peristiwa, tokoh sahabat, dalil dan ibrah pelajar dengan adil dan membina berpandukan jawapan contoh kitab. Berikan maklum balas dalam Bahasa Melayu yang sopan dan jelas.'
+              : effectiveSubject === 'feqah'
+              ? "Anda ialah pemeriksa latihan subjek Feqah (Taqrib Fath al-Qarib fi al-Fiqh al-Shafi'i) Tingkatan 3 YIK. Nilai ketepatan hukum zakat dan munakahat mazhab Syafi'i, rukun, syarat sah, nisab, dan dalil pelajar dengan adil dan membina berpandukan jawapan contoh kitab. Berikan maklum balas dalam Bahasa Melayu yang sopan dan jelas."
               : 'Anda ialah pemeriksa latihan subjek Akhlak Tingkatan 3 YIK. Nilai jawapan pelajar dengan adil, membina, dan berpandukan jawapan contoh kitab. Berikan maklum balas dalam Bahasa Melayu yang sopan dan jelas.',
           responseMimeType: 'application/json',
           responseSchema: {
@@ -1571,6 +1796,51 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
       }
     };
 
+    const sendChunkedBase64Sse = async (
+      statusLabel: string,
+      startPct: number,
+      endPct: number,
+      completeMeta: Record<string, unknown>,
+      audioItems: Array<{ key: string; base64: string }>
+    ) => {
+      const totalChars = audioItems.reduce((sum, item) => sum + item.base64.length, 0) || 1;
+      const chunkSize = Math.max(16384, Math.min(49152, Math.ceil(totalChars / 4)));
+      let sentChars = 0;
+
+      for (const item of audioItems) {
+        const str = item.base64;
+        for (let offset = 0; offset < str.length; offset += chunkSize) {
+          if (res.writableEnded) return;
+          const slice = str.slice(offset, offset + chunkSize);
+          sentChars += slice.length;
+          const pct = Math.min(
+            endPct,
+            Math.max(
+              startPct,
+              Math.round(startPct + (sentChars / totalChars) * (endPct - startPct))
+            )
+          );
+          sendSseEvent({
+            type: 'download-chunk',
+            key: item.key,
+            data: slice,
+            percent: pct,
+            status: statusLabel,
+          });
+          if (sentChars < totalChars) {
+            await new Promise((r) => setTimeout(r, 8));
+          }
+        }
+      }
+
+      sendSseEvent({
+        type: 'complete',
+        percent: 100,
+        status: 'Audio sedia dimainkan',
+        ...completeMeta,
+      });
+    };
+
     try {
       if (!liveAi) {
         return res.status(503).json({
@@ -1619,8 +1889,8 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
       if (fs.existsSync(cachedSpeakWavPath)) {
         sendSseEvent({
           type: 'progress',
-          percent: 55,
-          status: 'Membuka fail audio tersimpan...',
+          percent: 30,
+          status: 'Sedang membuka fail audio tersimpan...',
         });
         const cachedWav = fs.readFileSync(cachedSpeakWavPath);
         if (splitSentences) {
@@ -1644,8 +1914,8 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
           if (!cachedTimings) {
             sendSseEvent({
               type: 'progress',
-              percent: 80,
-              status: 'Menyelaras teks & audio...',
+              percent: 50,
+              status: 'Sedang menyelaras teks & audio...',
             });
             const sentences = splitArabicIntoSentences(cleanText);
             const meta = extractWavMetaAndPcm(cachedWav);
@@ -1668,56 +1938,65 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
             );
             fs.writeFileSync(cachedSpeakTimingsPath, JSON.stringify(cachedTimings));
           }
-          const payload = {
-            audioWavBase64: cachedWav.toString('base64'),
+          const base64Audio = cachedWav.toString('base64');
+          if (useSse) {
+            await sendChunkedBase64Sse(
+              'Sedang download fail audio...',
+              55,
+              98,
+              {
+                timings: cachedTimings,
+                cached: true,
+                fileName: `${speakBaseName}.wav`,
+              },
+              [{ key: 'audioWavBase64', base64: base64Audio }]
+            );
+            return res.end();
+          }
+          return res.json({
+            audioWavBase64: base64Audio,
             timings: cachedTimings,
             cached: true,
             fileName: `${speakBaseName}.wav`,
-          };
-          if (useSse) {
-            sendSseEvent({
-              type: 'complete',
-              percent: 100,
-              status: 'Audio sedia dimainkan',
-              ...payload,
-            });
-            return res.end();
-          }
-          return res.json(payload);
-        }
-        const payload = {
-          audioWavBase64: cachedWav.toString('base64'),
-          cached: true,
-          fileName: `${speakBaseName}.wav`,
-        };
-        if (useSse) {
-          sendSseEvent({
-            type: 'complete',
-            percent: 100,
-            status: 'Audio sedia dimainkan',
-            ...payload,
           });
+        }
+        const base64Audio = cachedWav.toString('base64');
+        if (useSse) {
+          await sendChunkedBase64Sse(
+            'Sedang download fail audio...',
+            50,
+            98,
+            {
+              cached: true,
+              fileName: `${speakBaseName}.wav`,
+            },
+            [{ key: 'audioWavBase64', base64: base64Audio }]
+          );
           return res.end();
         }
-        return res.json(payload);
+        return res.json({
+          audioWavBase64: base64Audio,
+          cached: true,
+          fileName: `${speakBaseName}.wav`,
+        });
       }
 
       sendSseEvent({
         type: 'progress',
-        percent: 15,
-        status: 'Menjana audio suara...',
+        percent: 16,
+        status: 'Sedang menjana audio suara...',
       });
 
-      let genPct = 15;
+      let genPct = 16;
       const genTicker = useSse
         ? setInterval(() => {
             genPct = Math.min(68, genPct + 7);
             sendSseEvent({
               type: 'progress',
               percent: genPct,
-              status: 'Menjana audio suara...',
+              status: 'Sedang menjana audio suara...',
             });
-          }, 850)
+          }, 800)
         : null;
 
       let wavBuf: Buffer | null = null;
@@ -1746,10 +2025,10 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
       fs.writeFileSync(cachedSpeakWavPath, wavBuf);
       sendSseEvent({
         type: 'progress',
-        percent: 78,
+        percent: 74,
         status: splitSentences
-          ? 'Menyelaras teks & audio...'
-          : 'Menyediakan audio...',
+          ? 'Sedang menyelaras teks & audio...'
+          : 'Sedang menyediakan audio...',
       });
 
       if (splitSentences) {
@@ -1773,39 +2052,48 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
           duration
         );
         fs.writeFileSync(cachedSpeakTimingsPath, JSON.stringify(sentenceTimings));
-        const payload = {
-          audioWavBase64: wavBuf.toString('base64'),
+        const base64Audio = wavBuf.toString('base64');
+        if (useSse) {
+          await sendChunkedBase64Sse(
+            'Sedang download fail audio...',
+            78,
+            98,
+            {
+              timings: sentenceTimings,
+              cached: false,
+              fileName: `${speakBaseName}.wav`,
+            },
+            [{ key: 'audioWavBase64', base64: base64Audio }]
+          );
+          return res.end();
+        }
+        return res.json({
+          audioWavBase64: base64Audio,
           timings: sentenceTimings,
           cached: false,
           fileName: `${speakBaseName}.wav`,
-        };
-        if (useSse) {
-          sendSseEvent({
-            type: 'complete',
-            percent: 100,
-            status: 'Penjanaan audio selesai',
-            ...payload,
-          });
-          return res.end();
-        }
-        return res.json(payload);
+        });
       }
 
-      const payload = {
-        audioWavBase64: wavBuf.toString('base64'),
-        cached: false,
-        fileName: `${speakBaseName}.wav`,
-      };
+      const base64Audio = wavBuf.toString('base64');
       if (useSse) {
-        sendSseEvent({
-          type: 'complete',
-          percent: 100,
-          status: 'Penjanaan audio selesai',
-          ...payload,
-        });
+        await sendChunkedBase64Sse(
+          'Sedang download fail audio...',
+          78,
+          98,
+          {
+            cached: false,
+            fileName: `${speakBaseName}.wav`,
+          },
+          [{ key: 'audioWavBase64', base64: base64Audio }]
+        );
         return res.end();
       }
-      return res.json(payload);
+      return res.json({
+        audioWavBase64: base64Audio,
+        cached: false,
+        fileName: `${speakBaseName}.wav`,
+      });
     } catch (err: unknown) {
       const message =
         err instanceof Error
@@ -1829,6 +2117,7 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
         verseKey: string;
         ayahNumber: number;
         text: string;
+        mp3Url: string;
         audioMp3Base64: string;
       }>;
     }
@@ -1843,31 +2132,65 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
     };
 
     try {
-      const surah = Number.parseInt(String(req.query.surah ?? ''), 10);
-      const ayahStart = Number.parseInt(String(req.query.ayahStart ?? ''), 10);
-      const ayahEndRaw = Number.parseInt(
-        String(req.query.ayahEnd ?? req.query.ayahStart ?? ''),
-        10
-      );
       const edition =
         typeof req.query.edition === 'string' && req.query.edition.trim()
           ? req.query.edition.trim()
           : 'ar.alafasy';
 
-      if (
-        !Number.isFinite(surah) ||
-        surah < 1 ||
-        surah > 114 ||
-        !Number.isFinite(ayahStart) ||
-        ayahStart < 1
-      ) {
-        return res.status(400).json({ error: 'Rujukan surah atau ayat tidak sah.' });
+      const targets: Array<{ surah: number; ayah: number }> = [];
+      const refsParam =
+        typeof req.query.refs === 'string' ? req.query.refs.trim() : '';
+
+      if (refsParam) {
+        const seen = new Set<string>();
+        for (const token of refsParam.split(',')) {
+          const m = token.trim().match(/^(\d+):(\d+)(?:-(\d+))?$/);
+          if (!m) continue;
+          const s = Number.parseInt(m[1], 10);
+          const aStart = Number.parseInt(m[2], 10);
+          const aEndRaw = m[3] ? Number.parseInt(m[3], 10) : aStart;
+          if (!Number.isFinite(s) || s < 1 || s > 114 || !Number.isFinite(aStart) || aStart < 1) {
+            continue;
+          }
+          const aEnd = Math.min(aStart + 10, Math.max(aStart, aEndRaw));
+          for (let a = aStart; a <= aEnd && targets.length < 16; a += 1) {
+            const k = `${s}:${a}`;
+            if (!seen.has(k)) {
+              seen.add(k);
+              targets.push({ surah: s, ayah: a });
+            }
+          }
+        }
+      } else {
+        const surah = Number.parseInt(String(req.query.surah ?? ''), 10);
+        const ayahStart = Number.parseInt(String(req.query.ayahStart ?? ''), 10);
+        const ayahEndRaw = Number.parseInt(
+          String(req.query.ayahEnd ?? req.query.ayahStart ?? ''),
+          10
+        );
+
+        if (
+          !Number.isFinite(surah) ||
+          surah < 1 ||
+          surah > 114 ||
+          !Number.isFinite(ayahStart) ||
+          ayahStart < 1
+        ) {
+          return res.status(400).json({ error: 'Rujukan surah atau ayat tidak sah.' });
+        }
+
+        const ayahEnd = Math.min(
+          ayahStart + 15,
+          Math.max(ayahStart, Number.isFinite(ayahEndRaw) ? ayahEndRaw : ayahStart)
+        );
+        for (let a = ayahStart; a <= ayahEnd; a += 1) {
+          targets.push({ surah, ayah: a });
+        }
       }
 
-      const ayahEnd = Math.min(
-        ayahStart + 15,
-        Math.max(ayahStart, Number.isFinite(ayahEndRaw) ? ayahEndRaw : ayahStart)
-      );
+      if (targets.length === 0) {
+        return res.status(400).json({ error: 'Rujukan surah atau ayat tidak sah.' });
+      }
 
       if (useSse) {
         res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -1876,15 +2199,51 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
         res.flushHeaders?.();
       }
 
-      const cacheKey = `${edition}:${surah}:${ayahStart}-${ayahEnd}`;
+      const cacheKey = `${edition}:${targets.map((t) => `${t.surah}:${t.ayah}`).join(',')}`;
       const cached = quranRecitationServerCache.get(cacheKey);
       if (cached) {
         if (useSse) {
           sendSseEvent({
+            type: 'progress',
+            percent: 35,
+            status: 'Sedang membuka bacaan Qari tersimpan...',
+          });
+          const totalChars =
+            cached.verses.reduce((s, v) => s + v.audioMp3Base64.length, 0) || 1;
+          const chunkSize = Math.max(16384, Math.min(49152, Math.ceil(totalChars / 3)));
+          let sentChars = 0;
+          for (let vIdx = 0; vIdx < cached.verses.length; vIdx += 1) {
+            const b64 = cached.verses[vIdx].audioMp3Base64;
+            for (let off = 0; off < b64.length; off += chunkSize) {
+              if (res.writableEnded) break;
+              const slice = b64.slice(off, off + chunkSize);
+              sentChars += slice.length;
+              sendSseEvent({
+                type: 'download-chunk',
+                key: `verse:${vIdx}`,
+                data: slice,
+                percent: Math.min(
+                  98,
+                  Math.max(40, Math.round(40 + (sentChars / totalChars) * 58))
+                ),
+                status: 'Sedang download bacaan Qari MP3...',
+              });
+              if (sentChars < totalChars) {
+                await new Promise((r) => setTimeout(r, 8));
+              }
+            }
+          }
+          sendSseEvent({
             type: 'complete',
             percent: 100,
             status: 'Bacaan Qari sedia dimainkan',
-            ...cached,
+            cached: true,
+            reciterName: cached.reciterName,
+            edition: cached.edition,
+            verses: cached.verses.map((v) => ({
+              ...v,
+              audioMp3Base64: '',
+            })),
           });
           return res.end();
         }
@@ -1892,24 +2251,26 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
       }
 
       const pad3 = (n: number) => String(n).padStart(3, '0');
-      const totalAyahCount = ayahEnd - ayahStart + 1;
+      const totalAyahCount = targets.length;
       const verses: Array<{
         verseKey: string;
         ayahNumber: number;
         text: string;
+        mp3Url: string;
         audioMp3Base64: string;
       }> = [];
 
-      for (let ayah = ayahStart; ayah <= ayahEnd; ayah += 1) {
-        const ayahIdx = ayah - ayahStart;
-        const startPct = Math.round(10 + (ayahIdx / totalAyahCount) * 80);
+      for (let ayahIdx = 0; ayahIdx < targets.length; ayahIdx += 1) {
+        const { surah, ayah } = targets[ayahIdx];
+        const canonicalMp3Url = `https://verses.quran.foundation/Alafasy/mp3/${pad3(surah)}${pad3(ayah)}.mp3`;
+        const startPct = Math.round(12 + (ayahIdx / totalAyahCount) * 58);
         sendSseEvent({
           type: 'progress',
           percent: startPct,
           status:
             totalAyahCount > 1
-              ? `Memuat turun bacaan Qari (${ayahIdx + 1}/${totalAyahCount})...`
-              : 'Memuat turun bacaan Qari...',
+              ? `Sedang download bacaan Qari (${ayahIdx + 1}/${totalAyahCount})...`
+              : 'Sedang download bacaan Qari...',
         });
 
         let ayahText = '';
@@ -1942,7 +2303,7 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
             candidateUrls = [
               audioItem?.audio,
               ...(audioItem?.audioSecondary ?? []),
-              `https://verses.quran.foundation/Alafasy/mp3/${pad3(surah)}${pad3(ayah)}.mp3`,
+              canonicalMp3Url,
             ].filter((u): u is string => Boolean(u && typeof u === 'string'));
           }
         } catch {
@@ -1975,7 +2336,7 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
           candidateUrls = [
             metaJson.data?.audio,
             ...(metaJson.data?.audioSecondary ?? []),
-            `https://verses.quran.foundation/Alafasy/mp3/${pad3(surah)}${pad3(ayah)}.mp3`,
+            canonicalMp3Url,
           ].filter((u): u is string => Boolean(u && typeof u === 'string'));
         }
 
@@ -2007,17 +2368,18 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
           verseKey: `${surah}:${ayah}`,
           ayahNumber: ayah,
           text: ayahText,
+          mp3Url: canonicalMp3Url,
           audioMp3Base64: mp3Buf.toString('base64'),
         });
 
-        const donePct = Math.round(10 + ((ayahIdx + 1) / totalAyahCount) * 85);
+        const donePct = Math.round(12 + ((ayahIdx + 1) / totalAyahCount) * 60);
         sendSseEvent({
           type: 'progress',
-          percent: Math.min(95, donePct),
+          percent: Math.min(74, donePct),
           status:
             totalAyahCount > 1
-              ? `Memuat turun bacaan Qari (${ayahIdx + 1}/${totalAyahCount})...`
-              : 'Memuat turun bacaan Qari...',
+              ? `Sedang download bacaan Qari (${ayahIdx + 1}/${totalAyahCount})...`
+              : 'Sedang download bacaan Qari...',
         });
       }
 
@@ -2028,11 +2390,41 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
       };
       quranRecitationServerCache.set(cacheKey, payload);
       if (useSse) {
+        const totalChars =
+          verses.reduce((s, v) => s + v.audioMp3Base64.length, 0) || 1;
+        const chunkSize = Math.max(16384, Math.min(49152, Math.ceil(totalChars / 3)));
+        let sentChars = 0;
+        for (let vIdx = 0; vIdx < verses.length; vIdx += 1) {
+          const b64 = verses[vIdx].audioMp3Base64;
+          for (let off = 0; off < b64.length; off += chunkSize) {
+            if (res.writableEnded) break;
+            const slice = b64.slice(off, off + chunkSize);
+            sentChars += slice.length;
+            sendSseEvent({
+              type: 'download-chunk',
+              key: `verse:${vIdx}`,
+              data: slice,
+              percent: Math.min(
+                98,
+                Math.max(76, Math.round(76 + (sentChars / totalChars) * 22))
+              ),
+              status: 'Sedang download bacaan Qari MP3...',
+            });
+            if (sentChars < totalChars) {
+              await new Promise((r) => setTimeout(r, 8));
+            }
+          }
+        }
         sendSseEvent({
           type: 'complete',
           percent: 100,
           status: 'Bacaan Qari sedia dimainkan',
-          ...payload,
+          reciterName: payload.reciterName,
+          edition: payload.edition,
+          verses: verses.map((v) => ({
+            ...v,
+            audioMp3Base64: '',
+          })),
         });
         return res.end();
       }
@@ -2077,13 +2469,26 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
         ? (voice as string)
         : 'Puck';
 
-      const filePrefix = subjectId === 'nahu' ? 'nahu-lesson' : 'lesson';
+      const filePrefix =
+        subjectId === 'nahu'
+          ? 'nahu-lesson'
+          : subjectId === 'tauhid'
+          ? 'tauhid-lesson'
+          : subjectId === 'tafsir-ilmi'
+          ? 'tafsir-ilmi-lesson'
+          : subjectId === 'tafsir-nasafi'
+          ? 'tafsir-nasafi-lesson'
+          : subjectId === 'sirah'
+          ? 'sirah-lesson'
+          : subjectId === 'feqah'
+          ? 'feqah-lesson'
+          : 'lesson';
       const fileName = `${filePrefix}-${safeLessonId}-${safeLang}-${selectedVoice}.wav`;
       const timingsFileName = `${filePrefix}-${safeLessonId}-${safeLang}-${selectedVoice}.timings.json`;
       const cachedFilePath = path.join(SAVED_AUDIO_DIR, fileName);
       const cachedTimingsPath = path.join(SAVED_AUDIO_DIR, timingsFileName);
       const audioUrl = `/api/tutor/lesson-audio/${safeLessonId}/${safeLang}/${selectedVoice}${
-        subjectId === 'nahu' ? '?subject=nahu' : ''
+        subjectId !== 'akhlak' ? `?subject=${subjectId}` : ''
       }`;
 
       if (useSse) {
@@ -2094,6 +2499,11 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
       }
 
       if (fs.existsSync(cachedFilePath) && fs.existsSync(cachedTimingsPath)) {
+        sendSseEvent({
+          type: 'progress',
+          percent: 25,
+          status: 'Sedang membuka fail audio bab tersimpan...',
+        });
         let cachedTimings = JSON.parse(
           fs.readFileSync(cachedTimingsPath, 'utf-8')
         ) as TimedSpeechChunk[];
@@ -2108,7 +2518,11 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
         const cachedWav = fs.readFileSync(cachedFilePath);
 
         if (!isV3Aligned) {
-          sendSseEvent({ type: 'progress', percent: 35 });
+          sendSseEvent({
+            type: 'progress',
+            percent: 45,
+            status: 'Sedang menyelaras teks & audio bab...',
+          });
           const lesson = getLessonForSubject(subjectId, safeLessonId);
           const segments = buildLessonSpeechSegments(lesson, safeLang);
           const meta = extractWavMetaAndPcm(cachedWav);
@@ -2128,19 +2542,47 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
           fs.writeFileSync(cachedTimingsPath, JSON.stringify(cachedTimings));
         }
 
-        const payload = {
-          audioWavBase64: cachedWav.toString('base64'),
+        const base64Audio = cachedWav.toString('base64');
+        if (useSse) {
+          const totalChars = base64Audio.length || 1;
+          const chunkSize = Math.max(24576, Math.min(65536, Math.ceil(totalChars / 4)));
+          let sentChars = 0;
+          for (let off = 0; off < base64Audio.length; off += chunkSize) {
+            if (res.writableEnded) break;
+            const slice = base64Audio.slice(off, off + chunkSize);
+            sentChars += slice.length;
+            sendSseEvent({
+              type: 'download-chunk',
+              key: 'audioWavBase64',
+              data: slice,
+              percent: Math.min(
+                98,
+                Math.max(50, Math.round(50 + (sentChars / totalChars) * 48))
+              ),
+              status: 'Sedang download audio bab...',
+            });
+            if (sentChars < totalChars) {
+              await new Promise((r) => setTimeout(r, 8));
+            }
+          }
+          sendSseEvent({
+            type: 'complete',
+            percent: 100,
+            status: 'Audio bab sedia dimainkan',
+            timings: cachedTimings,
+            cached: true,
+            fileName,
+            audioUrl,
+          });
+          return res.end();
+        }
+        return res.json({
+          audioWavBase64: base64Audio,
           timings: cachedTimings,
           cached: true,
           fileName,
           audioUrl,
-        };
-        if (useSse) {
-          sendSseEvent({ type: 'progress', percent: 100 });
-          sendSseEvent({ type: 'complete', percent: 100, ...payload });
-          return res.end();
-        }
-        return res.json(payload);
+        });
       }
 
       if (!liveAi) {
@@ -2171,7 +2613,8 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
 
       sendSseEvent({
         type: 'progress',
-        percent: 5,
+        percent: 10,
+        status: `Sedang menjana audio bab (0/${chunks.length})...`,
         completed: 0,
         total: chunks.length,
       });
@@ -2182,6 +2625,15 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
 
       for (let idx = 0; idx < chunks.length; idx += 1) {
         const chunk = chunks[idx];
+        const genStartPct = Math.min(72, Math.max(12, Math.round(10 + (idx / chunks.length) * 62)));
+        sendSseEvent({
+          type: 'progress',
+          percent: genStartPct,
+          status: `Sedang menjana audio bab (${idx + 1}/${chunks.length})...`,
+          completed: idx,
+          total: chunks.length,
+        });
+
         const wavBuf = await callTtsWithRetry(
           liveAi,
           chunk.text,
@@ -2214,12 +2666,13 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
         }
 
         const pct = Math.min(
-          95,
-          Math.max(10, Math.round(((idx + 1) / chunks.length) * 95))
+          74,
+          Math.max(15, Math.round(10 + ((idx + 1) / chunks.length) * 64))
         );
         sendSseEvent({
           type: 'progress',
           percent: pct,
+          status: `Sedang menjana audio bab (${idx + 1}/${chunks.length})...`,
           completed: idx + 1,
           total: chunks.length,
         });
@@ -2234,26 +2687,58 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
         return res.status(502).json({ error: msg });
       }
 
+      sendSseEvent({
+        type: 'progress',
+        percent: 76,
+        status: 'Sedang menggabungkan audio bab...',
+      });
       const mergedWav = mergeWavBuffers(wavBuffers);
       fs.mkdirSync(SAVED_AUDIO_DIR, { recursive: true });
       fs.writeFileSync(cachedFilePath, mergedWav);
       fs.writeFileSync(cachedTimingsPath, JSON.stringify(timings));
 
-      const finalPayload = {
-        audioWavBase64: mergedWav.toString('base64'),
+      const base64Audio = mergedWav.toString('base64');
+      if (useSse) {
+        const totalChars = base64Audio.length || 1;
+        const chunkSize = Math.max(24576, Math.min(65536, Math.ceil(totalChars / 4)));
+        let sentChars = 0;
+        for (let off = 0; off < base64Audio.length; off += chunkSize) {
+          if (res.writableEnded) break;
+          const slice = base64Audio.slice(off, off + chunkSize);
+          sentChars += slice.length;
+          sendSseEvent({
+            type: 'download-chunk',
+            key: 'audioWavBase64',
+            data: slice,
+            percent: Math.min(
+              98,
+              Math.max(78, Math.round(78 + (sentChars / totalChars) * 20))
+            ),
+            status: 'Sedang download audio bab...',
+          });
+          if (sentChars < totalChars) {
+            await new Promise((r) => setTimeout(r, 8));
+          }
+        }
+        sendSseEvent({
+          type: 'complete',
+          percent: 100,
+          status: 'Audio bab sedia dimainkan',
+          timings,
+          cached: false,
+          fileName,
+          audioUrl,
+        });
+        return res.end();
+      }
+
+      return res.json({
+        audioWavBase64: base64Audio,
         timings,
         cached: false,
         fileName,
         audioUrl,
-      };
-
-      if (useSse) {
-        sendSseEvent({ type: 'progress', percent: 100 });
-        sendSseEvent({ type: 'complete', percent: 100, ...finalPayload });
-        return res.end();
-      }
-
-      return res.json(finalPayload);
+      });
     } catch (err: unknown) {
       const message =
         err instanceof Error
@@ -2279,7 +2764,20 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
       ? rawVoice
       : 'Puck';
 
-    const filePrefix = subjectId === 'nahu' ? 'nahu-lesson' : 'lesson';
+    const filePrefix =
+      subjectId === 'nahu'
+        ? 'nahu-lesson'
+        : subjectId === 'tauhid'
+        ? 'tauhid-lesson'
+        : subjectId === 'tafsir-ilmi'
+        ? 'tafsir-ilmi-lesson'
+        : subjectId === 'tafsir-nasafi'
+        ? 'tafsir-nasafi-lesson'
+        : subjectId === 'sirah'
+        ? 'sirah-lesson'
+        : subjectId === 'feqah'
+        ? 'feqah-lesson'
+        : 'lesson';
     const fileName = `${filePrefix}-${safeLessonId}-${safeLang}-${selectedVoice}.wav`;
     const cachedFilePath = path.join(SAVED_AUDIO_DIR, fileName);
     if (!fs.existsSync(cachedFilePath)) {
@@ -2455,16 +2953,24 @@ Nilai jawapan pelajar dengan adil (sama ada ditulis dalam Bahasa Melayu, Bahasa 
 
               if (call.name === 'navigateAppPage') {
                 const targetPage = sanitizePage(args.page);
+                const targetSubject = args.subjectId
+                  ? normalizeSubjectId(args.subjectId)
+                  : undefined;
+                if (targetSubject) {
+                  currentSubjectId = targetSubject;
+                  currentLessonId = sanitizeLessonId(currentLessonId, targetSubject);
+                }
                 const action: AgentClientAction = {
                   type: 'navigateAppPage',
                   page: targetPage,
+                  ...(targetSubject ? { subjectId: targetSubject } : {}),
                 };
                 clientWs.send(JSON.stringify({ clientAction: action }));
                 return {
                   id: call.id,
                   name: call.name,
                   response: {
-                    result: `Halaman ${targetPage} telah dibuka di skrin pelajar.`,
+                    result: `Halaman ${targetPage}${targetSubject ? ` (${targetSubject})` : ''} telah dibuka di skrin pelajar.`,
                   },
                 };
               }

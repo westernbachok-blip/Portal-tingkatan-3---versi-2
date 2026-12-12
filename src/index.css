@@ -96,6 +96,146 @@
   animation: voiceWaveBar 780ms ease-in-out infinite;
 }
 
+@keyframes firecrackerTabPop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.72);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.09);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.firecracker-tab-pop {
+  animation: firecrackerTabPop 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes firecrackerRing {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  60% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.1);
+  }
+}
+
+.firecracker-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 2px solid #f59e0b;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.6), inset 0 0 8px rgba(220, 38, 38, 0.35);
+  animation: firecrackerRing 580ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes firecrackerFlash {
+  0% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.55);
+  }
+}
+
+.firecracker-flash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(254, 240, 138, 0.95) 0%, rgba(245, 158, 11, 0.45) 55%, transparent 100%);
+  animation: firecrackerFlash 360ms ease-out forwards;
+}
+
+@keyframes firecrackerSparkFly {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--fc-rot, 0deg)) translateY(0) scaleY(0.5);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--fc-rot, 0deg)) translateY(calc(-1 * var(--fc-dist, 36px))) scaleY(1.25);
+  }
+}
+
+.firecracker-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 11px;
+  border-radius: 9999px;
+  transform-origin: center bottom;
+  animation: firecrackerSparkFly 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.firecracker-spark-0  { --fc-rot: 0deg;   --fc-dist: 40px; background: linear-gradient(to top, #f59e0b, #fef08a); }
+.firecracker-spark-1  { --fc-rot: 30deg;  --fc-dist: 32px; background: linear-gradient(to top, #dc2626, #fca5a5); animation-delay: 25ms; }
+.firecracker-spark-2  { --fc-rot: 60deg;  --fc-dist: 44px; background: linear-gradient(to top, #16a34a, #bbf7d0); }
+.firecracker-spark-3  { --fc-rot: 90deg;  --fc-dist: 38px; background: linear-gradient(to top, #d97706, #fde68a); animation-delay: 20ms; }
+.firecracker-spark-4  { --fc-rot: 120deg; --fc-dist: 42px; background: linear-gradient(to top, #dc2626, #fed7aa); }
+.firecracker-spark-5  { --fc-rot: 150deg; --fc-dist: 30px; background: linear-gradient(to top, #f59e0b, #fef9c3); animation-delay: 30ms; }
+.firecracker-spark-6  { --fc-rot: 180deg; --fc-dist: 38px; background: linear-gradient(to top, #92641e, #fde68a); }
+.firecracker-spark-7  { --fc-rot: 210deg; --fc-dist: 34px; background: linear-gradient(to top, #dc2626, #fecaca); animation-delay: 25ms; }
+.firecracker-spark-8  { --fc-rot: 240deg; --fc-dist: 44px; background: linear-gradient(to top, #16a34a, #dcfce7); }
+.firecracker-spark-9  { --fc-rot: 270deg; --fc-dist: 38px; background: linear-gradient(to top, #f59e0b, #fef08a); animation-delay: 20ms; }
+.firecracker-spark-10 { --fc-rot: 300deg; --fc-dist: 42px; background: linear-gradient(to top, #ea580c, #fed7aa); }
+.firecracker-spark-11 { --fc-rot: 330deg; --fc-dist: 32px; background: linear-gradient(to top, #d97706, #fef3c7); animation-delay: 30ms; }
+
+@keyframes firecrackerEmberPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(0, 0) scale(0.4) rotate(0deg);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(var(--fe-x, 20px), var(--fe-y, -24px)) scale(0.95) rotate(135deg);
+  }
+}
+
+.firecracker-ember {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 1.5px;
+  animation: firecrackerEmberPop 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.firecracker-ember-0 { --fe-x: -36px; --fe-y: -26px; background: #fbbf24; animation-delay: 45ms; }
+.firecracker-ember-1 { --fe-x: 38px;  --fe-y: -28px; background: #ef4444; animation-delay: 65ms; }
+.firecracker-ember-2 { --fe-x: -44px; --fe-y: 10px;  background: #22c55e; animation-delay: 55ms; }
+.firecracker-ember-3 { --fe-x: 44px;  --fe-y: 12px;  background: #f59e0b; animation-delay: 75ms; }
+.firecracker-ember-4 { --fe-x: -18px; --fe-y: 30px;  background: #ef4444; animation-delay: 85ms; }
+.firecracker-ember-5 { --fe-x: 20px;  --fe-y: 28px;  background: #fbbf24; animation-delay: 60ms; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

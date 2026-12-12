@@ -4,127 +4,256 @@ export interface QuranReference {
   ayahEnd: number;
 }
 
+export interface ExtractedQuranVerse extends QuranReference {
+  excerpt: string;
+  label: string;
+  quranSource: string;
+  verseKey: string;
+  mp3Url: string;
+}
+
+export const SURAH_DISPLAY_NAMES: Record<number, string> = {
+  1: 'Al-Fatihah',
+  2: 'Al-Baqarah',
+  3: "Ali 'Imran",
+  4: "Al-Nisa'",
+  5: "Al-Ma'idah",
+  6: "Al-An'am",
+  7: "Al-A'raf",
+  8: 'Al-Anfal',
+  9: 'Al-Tawbah',
+  10: 'Yunus',
+  11: 'Hud',
+  12: 'Yusuf',
+  13: "Al-Ra'd",
+  14: 'Ibrahim',
+  15: 'Al-Hijr',
+  16: 'Al-Nahl',
+  17: "Al-Isra'",
+  18: 'Al-Kahf',
+  19: 'Maryam',
+  20: 'Taha',
+  21: "Al-Anbiya'",
+  22: 'Al-Hajj',
+  23: "Al-Mu'minun",
+  24: 'Al-Nur',
+  25: 'Al-Furqan',
+  26: "Al-Syu'ara'",
+  27: 'Al-Naml',
+  28: 'Al-Qasas',
+  29: "Al-'Ankabut",
+  30: 'Al-Rum',
+  31: 'Luqman',
+  32: 'Al-Sajdah',
+  33: 'Al-Ahzab',
+  34: "Saba'",
+  35: 'Fatir',
+  36: 'Yasin',
+  37: 'Al-Saffat',
+  38: 'Sad',
+  39: 'Al-Zumar',
+  40: 'Ghafir',
+  41: 'Fussilat',
+  42: 'Al-Syura',
+  43: 'Al-Zukhruf',
+  44: 'Al-Dukhan',
+  45: 'Al-Jathiyah',
+  46: 'Al-Ahqaf',
+  47: 'Muhammad',
+  48: 'Al-Fath',
+  49: 'Al-Hujurat',
+  50: 'Qaf',
+  51: 'Al-Dhariyat',
+  52: 'Al-Tur',
+  53: 'Al-Najm',
+  54: 'Al-Qamar',
+  55: 'Al-Rahman',
+  56: "Al-Waqi'ah",
+  57: 'Al-Hadid',
+  58: 'Al-Mujadalah',
+  59: 'Al-Hasyr',
+  60: 'Al-Mumtahanah',
+  61: 'Al-Saff',
+  62: "Al-Jumu'ah",
+  63: 'Al-Munafiqun',
+  64: 'Al-Taghabun',
+  65: 'Al-Talaq',
+  66: 'Al-Tahrim',
+  67: 'Al-Mulk',
+  68: 'Al-Qalam',
+  69: 'Al-Haqqah',
+  70: "Al-Ma'arij",
+  71: 'Nuh',
+  72: 'Al-Jinn',
+  73: 'Al-Muzzammil',
+  74: 'Al-Muddaththir',
+  75: 'Al-Qiyamah',
+  76: 'Al-Insan',
+  77: 'Al-Mursalat',
+  78: "Al-Naba'",
+  79: "Al-Nazi'at",
+  80: "'Abasa",
+  81: 'Al-Takwir',
+  82: 'Al-Infitar',
+  83: 'Al-Mutaffifin',
+  84: 'Al-Insyiqaq',
+  85: 'Al-Buruj',
+  86: 'Al-Tariq',
+  87: "Al-A'la",
+  88: 'Al-Ghasyiyah',
+  89: 'Al-Fajr',
+  90: 'Al-Balad',
+  91: 'Al-Syams',
+  92: 'Al-Lail',
+  93: 'Al-Duha',
+  94: 'Al-Syarh',
+  95: 'Al-Tin',
+  96: "Al-'Alaq",
+  97: 'Al-Qadr',
+  98: 'Al-Bayyinah',
+  99: 'Al-Zalzalah',
+  100: "Al-'Adiyat",
+  101: "Al-Qari'ah",
+  102: 'Al-Takathur',
+  103: "Al-'Asr",
+  104: 'Al-Humazah',
+  105: 'Al-Fil',
+  106: 'Quraisy',
+  107: "Al-Ma'un",
+  108: 'Al-Kauthar',
+  109: 'Al-Kafirun',
+  110: 'Al-Nasr',
+  111: 'Al-Masad',
+  112: 'Al-Ikhlas',
+  113: 'Al-Falaq',
+  114: 'Al-Nas',
+};
+
 const SURAH_LIST: Array<[number, string[]]> = [
-  [1, ['al-fatihah', 'fatihah']],
-  [2, ['al-baqarah', 'baqarah']],
-  [3, ["ali 'imran", 'ali imran', "al-'imran", 'al imran', 'imran']],
-  [4, ["al-nisa'", 'al-nisa', "an-nisa'", 'an-nisa', 'nisa']],
-  [5, ["al-ma'idah", 'al-maidah', 'maidah']],
-  [6, ["al-an'am", 'al-anam', 'anam']],
-  [7, ["al-a'raf", 'al-araf', 'araf']],
-  [8, ['al-anfal', 'anfal']],
-  [9, ['al-tawbah', 'at-taubah', 'at-tawbah', 'al-taubah', 'taubah']],
-  [10, ['yunus']],
-  [11, ['hud']],
-  [12, ['yusuf']],
-  [13, ["al-ra'd", "ar-ra'd", 'al-rad', 'rad']],
-  [14, ['ibrahim']],
-  [15, ['al-hijr', 'hijr']],
-  [16, ['al-nahl', 'an-nahl', 'nahl']],
-  [17, ["al-isra'", 'al-isra', 'isra', 'bani israil']],
-  [18, ['al-kahf', 'al-kahfi', 'kahf', 'kahfi']],
-  [19, ['maryam']],
-  [20, ['taha', 'ta-ha']],
-  [21, ["al-anbiya'", 'al-anbiya', 'anbiya']],
-  [22, ['al-hajj', 'al-haj', 'hajj']],
-  [23, ["al-mu'minun", 'al-muminun', 'muminun']],
-  [24, ['al-nur', 'an-nur', 'nur']],
-  [25, ['al-furqan', 'furqan']],
-  [26, ["al-syu'ara'", "al-shu'ara'", "ash-shu'ara", 'syuara']],
-  [27, ['al-naml', 'an-naml', 'naml']],
-  [28, ['al-qasas', 'qasas']],
-  [29, ["al-'ankabut", 'al-ankabut', 'ankabut']],
-  [30, ['al-rum', 'ar-rum', 'rum']],
-  [31, ['luqman']],
-  [32, ['al-sajdah', 'as-sajdah', 'sajdah']],
-  [33, ['al-ahzab', 'ahzab']],
-  [34, ["saba'", 'saba']],
-  [35, ['fatir']],
-  [36, ['yasin', 'ya-sin', 'ya sin']],
-  [37, ['al-saffat', 'as-saffat', 'saffat']],
-  [38, ['sad']],
-  [39, ['al-zumar', 'az-zumar', 'zumar']],
-  [40, ['ghafir', "al-mu'min"]],
-  [41, ['fussilat']],
-  [42, ['al-syura', 'ash-shura', 'al-shura', 'syura']],
-  [43, ['al-zukhruf', 'az-zukhruf', 'zukhruf']],
-  [44, ['al-dukhan', 'ad-dukhan', 'dukhan']],
-  [45, ['al-jathiyah', 'jathiyah']],
-  [46, ['al-ahqaf', 'ahqaf']],
-  [47, ['muhammad']],
-  [48, ['al-fath', 'fath']],
-  [49, ['al-hujurat', 'hujurat']],
-  [50, ['qaf']],
-  [51, ['al-dhariyat', 'adh-dhariyat', 'al-zariyat', 'zariyat']],
-  [52, ['al-tur', 'at-tur', 'tur']],
-  [53, ['al-najm', 'an-najm', 'najm']],
-  [54, ['al-qamar', 'qamar']],
-  [55, ['al-rahman', 'ar-rahman', 'rahman']],
-  [56, ["al-waqi'ah", 'al-waqiah', 'waqiah']],
-  [57, ['al-hadid', 'hadid']],
-  [58, ['al-mujadalah', 'al-mujadilah', 'mujadalah']],
-  [59, ['al-hasyr', 'al-hashr', 'hasyr']],
-  [60, ['al-mumtahanah', 'mumtahanah']],
-  [61, ['al-saff', 'as-saff', 'al-saf', 'saff']],
-  [62, ["al-jumu'ah", 'al-jumuah', 'jumuah']],
-  [63, ['al-munafiqun', 'munafiqun']],
-  [64, ['al-taghabun', 'at-taghabun', 'taghabun']],
-  [65, ['al-talaq', 'at-talaq', 'talaq']],
-  [66, ['al-tahrim', 'at-tahrim', 'tahrim']],
-  [67, ['al-mulk', 'mulk']],
-  [68, ['al-qalam', 'qalam']],
-  [69, ['al-haqqah', 'haqqah']],
-  [70, ["al-ma'arij", 'al-maarij', 'maarij']],
-  [71, ['nuh']],
-  [72, ['al-jinn', 'jinn']],
-  [73, ['al-muzzammil', 'muzzammil']],
-  [74, ['al-muddathir', 'al-muddaththir', 'muddathir']],
-  [75, ['al-qiyamah', 'qiyamah']],
-  [76, ['al-insan', 'insan']],
-  [77, ['al-mursalat', 'mursalat']],
-  [78, ["al-naba'", 'an-naba', 'al-naba', 'naba']],
-  [79, ["al-nazi'at", 'an-naziat', 'al-naziat']],
-  [80, ["'abasa", 'abasa']],
-  [81, ['al-takwir', 'at-takwir', 'takwir']],
-  [82, ['al-infitar', 'infitar']],
-  [83, ['al-mutaffifin', 'mutaffifin']],
-  [84, ['al-insyiqaq', 'al-inshiqaq']],
-  [85, ['al-buruj', 'buruj']],
-  [86, ['al-tariq', 'at-tariq', 'tariq']],
-  [87, ["al-a'la", 'al-ala']],
-  [88, ['al-ghasyiyah', 'al-ghashiyah']],
-  [89, ['al-fajr', 'fajr']],
-  [90, ['al-balad', 'balad']],
-  [91, ['al-syams', 'ash-shams', 'al-shams']],
-  [92, ['al-lail', 'al-layl', 'lail']],
-  [93, ['al-duha', 'ad-duha', 'duha']],
-  [94, ['al-syarh', 'ash-sharh', 'al-insyirah', 'al-inshirah']],
-  [95, ['al-tin', 'at-tin', 'tin']],
-  [96, ["al-'alaq", 'al-alaq', 'alaq']],
-  [97, ['al-qadr', 'qadr']],
-  [98, ['al-bayyinah', 'bayyinah']],
-  [99, ['al-zalzalah', 'zalzalah']],
-  [100, ['al-adiyat', "al-'adiyat", 'adiyat']],
-  [101, ["al-qari'ah", 'al-qariah', 'qariah']],
-  [102, ['al-takathur', 'at-takathur', 'takathur']],
-  [103, ["al-'asr", 'al-asr', 'asr']],
-  [104, ['al-humazah', 'humazah']],
-  [105, ['al-fil', 'fil']],
-  [106, ['quraisy', 'quraish']],
-  [107, ["al-ma'un", 'al-maun', 'maun']],
-  [108, ['al-kauthar', 'al-kawthar', 'kauthar']],
-  [109, ['al-kafirun', 'kafirun']],
-  [110, ['al-nasr', 'an-nasr', 'nasr']],
-  [111, ['al-masad', 'al-lahab']],
-  [112, ['al-ikhlas', 'ikhlas']],
-  [113, ['al-falaq', 'falaq']],
-  [114, ['al-nas', 'an-nas', 'nas']],
+  [1, ['al-fatihah', 'fatihah', 'الفاتحة', 'الفاتحه']],
+  [2, ['al-baqarah', 'baqarah', 'البقرة', 'البقره']],
+  [3, ["ali 'imran", 'ali imran', "al-'imran", 'al imran', 'imran', 'آل عمران', 'ال عمران']],
+  [4, ["al-nisa'", 'al-nisa', "an-nisa'", 'an-nisa', 'nisa', 'النساء']],
+  [5, ["al-ma'idah", 'al-maidah', 'maidah', 'المائدة', 'المائده']],
+  [6, ["al-an'am", 'al-anam', 'anam', 'الأنعام', 'الانعام']],
+  [7, ["al-a'raf", 'al-araf', 'araf', 'الأعراف', 'الاعراف']],
+  [8, ['al-anfal', 'anfal', 'الأنفال', 'الانفال']],
+  [9, ['al-tawbah', 'at-taubah', 'at-tawbah', 'al-taubah', 'taubah', 'التوبة', 'التوبه']],
+  [10, ['yunus', 'يونس']],
+  [11, ['hud', 'هود']],
+  [12, ['yusuf', 'يوسف']],
+  [13, ["al-ra'd", "ar-ra'd", 'al-rad', 'rad', 'الرعد']],
+  [14, ['ibrahim', 'إبراهيم', 'ابراهيم']],
+  [15, ['al-hijr', 'hijr', 'الحجر']],
+  [16, ['al-nahl', 'an-nahl', 'nahl', 'النحل']],
+  [17, ["al-isra'", 'al-isra', 'isra', 'bani israil', 'الإسراء', 'الاسراء']],
+  [18, ['al-kahf', 'al-kahfi', 'kahf', 'kahfi', 'الكهف']],
+  [19, ['maryam', 'مريم']],
+  [20, ['taha', 'ta-ha', 'طه']],
+  [21, ["al-anbiya'", 'al-anbiya', 'anbiya', 'الأنبياء', 'الانبياء']],
+  [22, ['al-hajj', 'al-haj', 'hajj', 'الحج']],
+  [23, ["al-mu'minun", 'al-muminun', 'muminun', 'المؤمنون']],
+  [24, ['al-nur', 'an-nur', 'nur', 'النور']],
+  [25, ['al-furqan', 'furqan', 'الفرقان']],
+  [26, ["al-syu'ara'", "al-shu'ara'", "ash-shu'ara", 'syuara', 'الشعراء']],
+  [27, ['al-naml', 'an-naml', 'naml', 'النمل']],
+  [28, ['al-qasas', 'qasas', 'القصص']],
+  [29, ["al-'ankabut", 'al-ankabut', 'ankabut', 'العنكبوت']],
+  [30, ['al-rum', 'ar-rum', 'rum', 'الروم']],
+  [31, ['luqman', 'لقمان']],
+  [32, ['al-sajdah', 'as-sajdah', 'sajdah', 'السجدة', 'السجده']],
+  [33, ['al-ahzab', 'ahzab', 'الأحزاب', 'الاحزاب']],
+  [34, ["saba'", 'saba', 'سبأ', 'سبا']],
+  [35, ['fatir', 'فاطر']],
+  [36, ['yasin', 'ya-sin', 'ya sin', 'يس']],
+  [37, ['al-saffat', 'as-saffat', 'saffat', 'الصافات']],
+  [38, ['sad', 'ص']],
+  [39, ['al-zumar', 'az-zumar', 'zumar', 'الزمر']],
+  [40, ['ghafir', "al-mu'min", 'غافر', 'المؤمن']],
+  [41, ['fussilat', 'فصلت']],
+  [42, ['al-syura', 'ash-shura', 'al-shura', 'syura', 'الشورى']],
+  [43, ['al-zukhruf', 'az-zukhruf', 'zukhruf', 'الزخرف']],
+  [44, ['al-dukhan', 'ad-dukhan', 'dukhan', 'الدخان']],
+  [45, ['al-jathiyah', 'jathiyah', 'الجاثية', 'الجاثيه']],
+  [46, ['al-ahqaf', 'ahqaf', 'الأحقاف', 'الاحقاف']],
+  [47, ['muhammad', 'محمد']],
+  [48, ['al-fath', 'fath', 'الفتح']],
+  [49, ['al-hujurat', 'hujurat', 'الحجرات']],
+  [50, ['qaf', 'ق']],
+  [51, ['al-dhariyat', 'adh-dhariyat', 'al-zariyat', 'zariyat', 'الذاريات']],
+  [52, ['al-tur', 'at-tur', 'tur', 'الطور']],
+  [53, ['al-najm', 'an-najm', 'najm', 'النجم']],
+  [54, ['al-qamar', 'qamar', 'القمر']],
+  [55, ['al-rahman', 'ar-rahman', 'rahman', 'الرحمن']],
+  [56, ["al-waqi'ah", 'al-waqiah', 'waqiah', 'الواقعة', 'الواقعه']],
+  [57, ['al-hadid', 'hadid', 'الحديد']],
+  [58, ['al-mujadalah', 'al-mujadilah', 'mujadalah', 'المجادلة', 'المجادله']],
+  [59, ['al-hasyr', 'al-hashr', 'hasyr', 'الحشر']],
+  [60, ['al-mumtahanah', 'mumtahanah', 'الممتحنة', 'الممتحنه']],
+  [61, ['al-saff', 'as-saff', 'al-saf', 'saff', 'الصف']],
+  [62, ["al-jumu'ah", 'al-jumuah', 'jumuah', 'الجمعة', 'الجمعه']],
+  [63, ['al-munafiqun', 'munafiqun', 'المنافقون']],
+  [64, ['al-taghabun', 'at-taghabun', 'taghabun', 'التغابن']],
+  [65, ['al-talaq', 'at-talaq', 'talaq', 'الطلاق']],
+  [66, ['al-tahrim', 'at-tahrim', 'tahrim', 'التحريم']],
+  [67, ['al-mulk', 'mulk', 'الملك']],
+  [68, ['al-qalam', 'qalam', 'القلم']],
+  [69, ['al-haqqah', 'haqqah', 'الحاقة', 'الحاقه']],
+  [70, ["al-ma'arij", 'al-maarij', 'maarij', 'المعارج']],
+  [71, ['nuh', 'نوح']],
+  [72, ['al-jinn', 'jinn', 'الجن']],
+  [73, ['al-muzzammil', 'muzzammil', 'المزمل']],
+  [74, ['al-muddathir', 'al-muddaththir', 'muddathir', 'المدثر']],
+  [75, ['al-qiyamah', 'qiyamah', 'القيامة', 'القيامه']],
+  [76, ['al-insan', 'insan', 'الإنسان', 'الانسان']],
+  [77, ['al-mursalat', 'mursalat', 'المرسلات']],
+  [78, ["al-naba'", 'an-naba', 'al-naba', 'naba', 'النبأ', 'النبا']],
+  [79, ["al-nazi'at", 'an-naziat', 'al-naziat', 'النازعات']],
+  [80, ["'abasa", 'abasa', 'عبس']],
+  [81, ['al-takwir', 'at-takwir', 'takwir', 'التكوير']],
+  [82, ['al-infitar', 'infitar', 'الانفطار']],
+  [83, ['al-mutaffifin', 'mutaffifin', 'المطففين']],
+  [84, ['al-insyiqaq', 'al-inshiqaq', 'الانشقاق']],
+  [85, ['al-buruj', 'buruj', 'البروج']],
+  [86, ['al-tariq', 'at-tariq', 'tariq', 'الطارق']],
+  [87, ["al-a'la", 'al-ala', 'الأعلى', 'الاعلى']],
+  [88, ['al-ghasyiyah', 'al-ghashiyah', 'الغاشية', 'الغاشيه']],
+  [89, ['al-fajr', 'fajr', 'الفجر']],
+  [90, ['al-balad', 'balad', 'البلد']],
+  [91, ['al-syams', 'ash-shams', 'al-shams', 'الشمس']],
+  [92, ['al-lail', 'al-layl', 'lail', 'الليل']],
+  [93, ['al-duha', 'ad-duha', 'duha', 'الضحى']],
+  [94, ['al-syarh', 'ash-sharh', 'al-insyirah', 'al-inshirah', 'الشرح', 'الانشراح']],
+  [95, ['al-tin', 'at-tin', 'tin', 'التين']],
+  [96, ["al-'alaq", 'al-alaq', 'alaq', 'العلق']],
+  [97, ['al-qadr', 'qadr', 'القدر']],
+  [98, ['al-bayyinah', 'bayyinah', 'البينة', 'البينه']],
+  [99, ['al-zalzalah', 'zalzalah', 'الزلزلة', 'الزلزله']],
+  [100, ['al-adiyat', "al-'adiyat", 'adiyat', 'العاديات']],
+  [101, ["al-qari'ah", 'al-qariah', 'qariah', 'القارعة', 'القارعه']],
+  [102, ['al-takathur', 'at-takathur', 'takathur', 'التكاثر']],
+  [103, ["al-'asr", 'al-asr', 'asr', 'العصر']],
+  [104, ['al-humazah', 'humazah', 'الهمزة', 'الهمزه']],
+  [105, ['al-fil', 'fil', 'الفيل']],
+  [106, ['quraisy', 'quraish', 'قريش']],
+  [107, ["al-ma'un", 'al-maun', 'maun', 'الماعون']],
+  [108, ['al-kauthar', 'al-kawthar', 'kauthar', 'الكوثر']],
+  [109, ['al-kafirun', 'kafirun', 'الكافرون']],
+  [110, ['al-nasr', 'an-nasr', 'nasr', 'النصر']],
+  [111, ['al-masad', 'al-lahab', 'المسد', 'اللهب']],
+  [112, ['al-ikhlas', 'ikhlas', 'الإخلاص', 'الاخلاص']],
+  [113, ['al-falaq', 'falaq', 'الفلق']],
+  [114, ['al-nas', 'an-nas', 'nas', 'الناس']],
 ];
 
+function convertArabicIndicDigits(str: string): string {
+  return str.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+}
+
 function normalizeSurahKey(raw: string): string {
-  return raw
+  return convertArabicIndicDigits(raw)
     .toLowerCase()
-    .replace(/^surah\s+/i, '')
+    .replace(/^(?:surah|سورة)\s+/i, '')
     .replace(/[’'`ʻ]/g, "'")
     .replace(/\s+/g, ' ')
     .trim();
@@ -138,21 +267,45 @@ for (const [num, aliases] of SURAH_LIST) {
   }
 }
 
+export function getSurahMalayName(surah: number): string {
+  return SURAH_DISPLAY_NAMES[surah] ?? `Surah ${surah}`;
+}
+
+export function getOnlineQuranMp3Url(surah: number, ayah: number): string {
+  const s = String(Math.max(1, Math.min(114, Math.round(surah)))).padStart(3, '0');
+  const a = String(Math.max(1, Math.round(ayah))).padStart(3, '0');
+  return `https://verses.quran.foundation/Alafasy/mp3/${s}${a}.mp3`;
+}
+
+export function formatQuranSourceLabel(ref: QuranReference): string {
+  const name = getSurahMalayName(ref.surah);
+  return ref.ayahEnd > ref.ayahStart
+    ? `${name}: ${ref.ayahStart}-${ref.ayahEnd}`
+    : `${name}: ${ref.ayahStart}`;
+}
+
 export function parseQuranReference(sourceLabel: string): QuranReference | null {
   if (!sourceLabel || typeof sourceLabel !== 'string') return null;
 
-  const match = sourceLabel.match(
-    /^\s*(?:surah\s+)?(.+?)\s*[:：]\s*(\d+)(?:\s*[–—-]\s*(\d+))?\s*$/i
+  const normalizedDigits = convertArabicIndicDigits(sourceLabel);
+  const match = normalizedDigits.match(
+    /^\s*(?:surah\s+|سورة\s+)?(.+?)(?:\s+(\d{1,3}))?\s*[:：]\s*(\d+)(?:\s*[–—-]\s*(\d+))?\s*$/i
   );
   if (!match) return null;
 
   const rawSurah = normalizeSurahKey(match[1]);
   const compactSurah = rawSurah.replace(/['\- ]/g, '');
-  const surah = SURAH_LOOKUP.get(rawSurah) ?? SURAH_LOOKUP.get(compactSurah);
+  let surah = SURAH_LOOKUP.get(rawSurah) ?? SURAH_LOOKUP.get(compactSurah);
+  if (!surah && match[2]) {
+    const parsedSurahNum = Number.parseInt(match[2], 10);
+    if (Number.isFinite(parsedSurahNum) && parsedSurahNum >= 1 && parsedSurahNum <= 114) {
+      surah = parsedSurahNum;
+    }
+  }
   if (!surah) return null;
 
-  const ayahStart = Number.parseInt(match[2], 10);
-  const ayahEnd = match[3] ? Number.parseInt(match[3], 10) : ayahStart;
+  const ayahStart = Number.parseInt(match[3], 10);
+  const ayahEnd = match[4] ? Number.parseInt(match[4], 10) : ayahStart;
   if (!Number.isFinite(ayahStart) || ayahStart < 1) return null;
   if (!Number.isFinite(ayahEnd) || ayahEnd < ayahStart) return null;
 
@@ -161,4 +314,414 @@ export function parseQuranReference(sourceLabel: string): QuranReference | null 
     ayahStart,
     ayahEnd: Math.min(ayahStart + 15, ayahEnd),
   };
+}
+
+export function parseQuranReferences(sourceLabel: string): QuranReference[] {
+  if (!sourceLabel || typeof sourceLabel !== 'string') return [];
+
+  const single = parseQuranReference(sourceLabel);
+  if (single) return [single];
+
+  const parts = sourceLabel
+    .split(/[·•۞;&,،]+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const refs: QuranReference[] = [];
+  const seen = new Set<string>();
+  for (const part of parts) {
+    const cleaned = part.replace(/^dalil\s+al-quran\s*/i, '').trim();
+    const parsed = parseQuranReference(cleaned);
+    if (parsed) {
+      const key = `${parsed.surah}:${parsed.ayahStart}-${parsed.ayahEnd}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        refs.push(parsed);
+      }
+    }
+  }
+  return refs;
+}
+
+export function normalizeArabicForQuranMatch(raw: string): string {
+  return raw
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u06DF]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/ء/g, '')
+    .replace(/[^\u0621-\u064A\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/(^|\s)يا\s*ا?يها(?=\s|$)/g, '$1يا ايها')
+    .replace(/اولوا/g, 'اولو')
+    .replace(/ههنا/g, 'هاهنا')
+    .replace(/للظلمين/g, 'للظالمين')
+    .replace(/وقرون/g, 'وقارون')
+    .replace(/همن/g, 'هامان')
+    .replace(/سموات/g, 'سماوات')
+    .replace(/الصلوه/g, 'الصلاه')
+    .replace(/الزكوه/g, 'الزكاه')
+    .replace(/الحيوه/g, 'الحياه');
+}
+
+export const QURAN_VERSE_CATALOG: ReadonlyArray<
+  readonly [string, readonly [number, number, number]]
+> = [
+  ["بلي من اوفي بعهده واتقي فان الله يحب المتقين", [3, 76, 76]],
+  ["واوفوا بالعهد ان العهد كان مسولا", [17, 34, 34]],
+  ["يحسبهم الجاهل اغنيا من التعفف", [2, 273, 273]],
+  ["فبما رحمه من الله لنت لهم", [3, 159, 159]],
+  ["فاصبر كما صبر اولو العزم من الرسل", [46, 35, 35]],
+  ["لا تخاف لدي المرسلون", [27, 10, 10]],
+  ["الا ان اوليا الله لا خوف عليهم ولا هم يحزنون", [10, 62, 62]],
+  ["ولا يغتب بعضكم بعضا", [49, 12, 12]],
+  ["ان الشرك لظلم عظيم", [31, 13, 13]],
+  ["انما السبيل علي الذين يظلمون الناس", [42, 42, 42]],
+  ["انهم كانوا اذا قيل لهم لا اله الا الله يستكبرون", [37, 35, 35]],
+  ["وقارون وفرعون وهامان فاستكبروا في الارض", [29, 39, 39]],
+  ["الا ابليس ابي واستكبر", [2, 34, 34]],
+  ["ولله العزه ولرسوله وللمومنين", [63, 8, 8]],
+  ["ان احسنتم احسنتم لانفسكم", [17, 7, 7]],
+  ["لينصرن الله من ينصره", [22, 40, 40]],
+  ["كلتا الجنتين اتت اكلها", [18, 33, 33]],
+  ["ان هذان لساحران", [20, 63, 63]],
+  ["واولات الاحمال", [65, 4, 4]],
+  ["وان كن اولات حمل", [65, 6, 6]],
+  ["لقد خلقنا الانسان في احسن تقويم", [95, 4, 4]],
+  ["وانتم عاكفون في المساجد", [2, 187, 187]],
+  ["في احسن تقويم", [95, 4, 4]],
+  ["في المساجد", [2, 187, 187]],
+  ["فان لم تفعلوا ولن تفعلوا فاتقوا النار", [2, 24, 24]],
+  ["وان تعفوا اقرب للتقوي", [2, 237, 237]],
+  ["الا ان يعفون", [2, 237, 237]],
+  ["فان لم تفعلوا ولن تفعلوا", [2, 24, 24]],
+  ["وان تعفوا", [2, 237, 237]],
+  ["اجيبوا داعي الله", [46, 31, 31]],
+  ["المال والبنون زينه الحياه الدنيا", [18, 46, 46]],
+  ["عن اليمين وعن الشمال عزين", [70, 37, 37]],
+  ["ان كتاب الابرار لفي عليين", [83, 18, 18]],
+  ["الحمد لله رب العالمين", [1, 2, 2]],
+  ["ولا تمش في الارض مرحا", [17, 37, 37]],
+  ["ربنا لا تواخذنا ان نسينا او اخطانا", [2, 286, 286]],
+  ["اياك نعبد واياك نستعين", [1, 5, 5]],
+  ["الا تعبدوا الا اياه", [17, 23, 23]],
+  ["فسيكفيكهم الله", [2, 137, 137]],
+  ["اذ يريكهم الله", [8, 43, 43]],
+  ["يا ليتني كنت معهم", [4, 73, 73]],
+  ["يا ليتني قدمت لحياتي", [89, 24, 24]],
+  ["لعلي ابلغ الاسباب", [40, 36, 36]],
+  ["لعلي اعمل صالحا", [23, 100, 100]],
+  ["قد بلغت من لدني عذرا", [18, 76, 76]],
+  ["وقضي ربك الا تعبدوا الا اياه", [17, 23, 23]],
+  ["والوالدات يرضعن اولادهن", [2, 233, 233]],
+  ["انما المسيح عيسي ابن مريم", [4, 171, 171]],
+  ["فلما راي الشمس بازغه قال هذا ربي", [6, 78, 78]],
+  ["ان السمع والبصر والفواد كل اوليك كان عنه مسيولا", [17, 36, 36]],
+  ["انا هاهنا قاعدون", [5, 24, 24]],
+  ["وازلفنا ثم الاخرين", [26, 64, 64]],
+  ["وان ليس للانسان الا ما سعي", [53, 39, 39]],
+  ["اولم يكفهم انا انزلنا", [29, 51, 51]],
+  ["بما نسوا يوم الحساب", [38, 26, 26]],
+  ["بما نسوا", [38, 26, 26]],
+  ["واللذان ياتيانها منكم", [4, 16, 16]],
+  ["ربنا ارنا اللذين", [41, 29, 29]],
+  ["واللذان ياتيانها", [4, 16, 16]],
+  ["فمنهم من يمشي علي بطنه", [24, 45, 45]],
+  ["من في السماوات ومن في الارض", [27, 87, 87]],
+  ["يسبح لله ما في السماوات وما في الارض", [62, 1, 1]],
+  ["فانكحوا ما طاب لكم من النسا", [4, 3, 3]],
+  ["ثم لننزعن من كل شيعه ايهم اشد", [19, 69, 69]],
+  ["يسبح لله ما في السماوات", [62, 1, 1]],
+  ["فانكحوا ما طاب لكم", [4, 3, 3]],
+  ["ايهم اشد", [19, 69, 69]],
+  ["تماما علي الذي احسن", [6, 154, 154]],
+  ["ذرني ومن خلقت وحيدا", [74, 11, 11]],
+  ["فاقض ما انت قاض", [20, 72, 72]],
+  ["ويشرب مما تشربون", [23, 33, 33]],
+  ["وان تصوموا خير لكم", [2, 184, 184]],
+  ["من ذا الذي يشفع عنده", [2, 255, 255]],
+  ["وان تصوموا", [2, 184, 184]],
+  ["كما ارسلنا الي فرعون رسولا فعصي فرعون الرسول", [73, 15, 16]],
+  ["ان الانسان لفي خسر", [103, 2, 2]],
+  ["رسولا فعصي فرعون الرسول", [73, 15, 16]],
+  ["افرايتم اللات والعزي", [53, 19, 19]],
+  ["فعصي فرعون الرسول", [73, 16, 16]],
+  ["وليس الذكر كالانثي", [3, 36, 36]],
+  ["اني معكم", [8, 12, 12]],
+  ["انني من المسلمين", [41, 33, 33]],
+  ["لكني رسول", [7, 61, 61]],
+  ["من لدني عذرا", [18, 76, 76]],
+  ["من لدني", [18, 76, 76]],
+  ["اياك نعبد", [1, 5, 5]],
+  ["هنالك دعا زكريا ربه", [3, 38, 38]],
+  ["فذلكن الذي لمتنني فيه", [12, 32, 32]],
+  ["وتلك نعمه تمنها علي", [26, 22, 22]],
+  ["ما انت قاض", [20, 72, 72]],
+  ["وخلق الانسان ضعيفا", [4, 28, 28]],
+  ["افرايتم اللات والعزي ومناه الثالثه الاخري", [53, 19, 20]],
+  ["وجعلنا من الما كل شي حي", [21, 30, 30]],
+  ["هذا ربي", [6, 76, 76]],
+  ["كل اوليك", [17, 36, 36]],
+  ["والملايكه بعد ذلك ظهير", [66, 4, 4]],
+  ["اراغب انت عن الهتي يا ابراهيم", [19, 46, 46]],
+  ["ولباس التقوي ذلك خير", [7, 26, 26]],
+  ["الحاقه ما الحاقه", [69, 1, 2]],
+  ["االه مع الله", [27, 60, 60]],
+  ["من يعمل مثقال ذره", [99, 7, 7]],
+  ["ويل للمطففين", [83, 1, 1]],
+  ["وما محمد الا رسول", [3, 144, 144]],
+  ["من عمل صالحا فلنفسه ومن اسا فعليها", [41, 46, 46]],
+  ["واللايي ييسن فعدتهن ثلاثه اشهر واللايي لم يحضن", [65, 4, 4]],
+  ["فصبر جميل", [12, 18, 18]],
+  ["وهو الغفور الودود ذو العرش المجيد", [85, 14, 15]],
+  ["فاذا هي حيه تسعي", [20, 20, 20]],
+  ["من عمل صالحا فلنفسه", [41, 46, 46]],
+  ["واللايي لم يحضن", [65, 4, 4]],
+  ["اراغب انت", [19, 46, 46]],
+  ["وما بكم من نعمه فمن الله", [16, 53, 53]],
+  ["لعمرك انهم لفي سكرتهم", [15, 72, 72]],
+  ["اراغب انت عن الهتي", [19, 46, 46]],
+  ["وهو الغفور الودود ذو العرش", [85, 14, 15]],
+  ["ليله القدر خير من الف شهر", [97, 3, 3]],
+  ["طوبي لهم وحسن ماب", [13, 29, 29]],
+  ["فاصحاب الميمنه ما اصحاب الميمنه", [56, 8, 8]],
+  ["قل هو الله احد", [112, 1, 1]],
+  ["متي نصر الله", [2, 214, 214]],
+  ["ويقولون طاعه", [4, 81, 81]],
+  ["اكلها دايم وظلها", [13, 35, 35]],
+  ["شرع لكم من الدين ما وصي به نوحا", [42, 13, 13]],
+  ["لكل جعلنا منكم شرعه ومنهاجا", [5, 48, 48]],
+  ["قل انظروا ماذا في السماوات والارض", [10, 101, 101]],
+  ["ان في خلق السماوات والارض واختلاف الليل والنهار والفلك", [2, 164, 164]],
+  ["هو الاول والاخر", [57, 3, 3]],
+  ["ليس كمثله شي", [42, 11, 11]],
+  ["لو كان فيهما الهه الا الله لفسدتا", [21, 22, 22]],
+  ["واعبدوا الله ولا تشركوا به شييا", [4, 36, 36]],
+  ["ايشركون ما لا يخلق شييا وهم يخلقون", [7, 191, 192]],
+  ["اتعبدون ما تنحتون والله خلقكم وما تعملون", [37, 95, 96]],
+  ["ما اتخذ الله من ولد وما كان معه من اله", [23, 91, 91]],
+  ["بديع السماوات والارض اني يكون له ولد", [6, 101, 101]],
+  ["قل يا اهل الكتاب تعالوا الي كلمه سوا بيننا وبينكم", [3, 64, 64]],
+  ["هو الله الذي لا اله الا هو عالم الغيب والشهاده", [59, 22, 22]],
+  ["يا ايها النبي انا ارسلناك شاهدا ومبشرا ونذيرا", [33, 45, 46]],
+  ["انا اوحينا اليك كما اوحينا الي نوح", [4, 163, 163]],
+  ["رسلا مبشرين ومنذرين ليلا يكون للناس علي الله حجه", [4, 165, 165]],
+  ["امن الرسول بما انزل اليه من ربه والمومنون", [2, 285, 285]],
+  ["ونفخ في الصور فصعق من في السماوات ومن في الارض", [39, 68, 68]],
+  ["فاما من اوتي كتابه بيمينه فسوف يحاسب حسابا يسيرا", [84, 7, 8]],
+  ["واما من اوتي كتابه ورا ظهره", [84, 10, 12]],
+  ["ونضع الموازين القسط ليوم القيامه", [21, 47, 47]],
+  ["فمن ثقلت موازينه فاوليك هم المفلحون", [23, 102, 103]],
+  ["من يحيي العظام وهي رميم قل يحييها الذي انشاها اول مره", [36, 78, 79]],
+  ["الرحمن علي العرش استوي", [20, 5, 5]],
+  ["ذلكم الله ربكم لا اله الا هو خالق كل شي", [6, 102, 103]],
+  ["فاعلم انه لا اله الا الله", [47, 19, 19]],
+  ["من اهتدي فانما يهتدي لنفسه", [17, 15, 15]],
+  ["وما كنا معذبين حتي نبعث رسولا", [17, 15, 15]],
+  ["ولو انا اهلكناهم بعذاب من قبله", [20, 134, 134]],
+  ["وما ارسلناك الا رحمه للعالمين", [21, 107, 107]],
+  ["وما خلقت الجن والانس الا ليعبدون", [51, 56, 56]],
+  ["ادعوا ربكم يخفف عنا يوما من العذاب", [40, 49, 50]],
+  ["وفي انفسكم افلا تبصرون", [51, 21, 21]],
+  ["وتقلبك في الساجدين", [26, 219, 219]],
+  ["الم تروا كيف خلق الله سبع سماوات طباقا", [71, 15, 17]],
+  ["الم نجعل الارض مهادا", [78, 6, 16]],
+  ["ولين سالتهم من خلقهم ليقولن الله", [43, 87, 87]],
+  ["امنت انه لا اله الا الذي امنت به بنو اسراييل", [10, 90, 90]],
+  ["ان في خلق السماوات والارض واختلاف الليل والنهار لايات لاولي الالباب", [3, 190, 190]],
+  ["ولا تموتن الا وانتم مسلمون", [3, 102, 102]],
+  ["ومن يبتغ غير الاسلام دينا فلن يقبل منه", [3, 85, 85]],
+  ["ليزدادوا ايمانا مع ايمانهم", [48, 4, 4]],
+  ["فاما الذين امنوا فزادتهم ايمانا", [9, 124, 124]],
+  ["وما كان الله ليضيع ايمانكم", [2, 143, 143]],
+  ["افمن شرح الله صدره للاسلام", [39, 22, 22]],
+  ["انما المومنون الذين اذا ذكر الله وجلت قلوبهم", [8, 2, 2]],
+  ["ولا تقولوا لمن القي اليكم السلام لست مومنا", [4, 94, 94]],
+  ["لا يكلف الله نفسا الا وسعها", [2, 286, 286]],
+  ["قالت الاعراب امنا قل لم تومنوا", [49, 14, 14]],
+  ["اوليك كتب في قلوبهم الايمان", [58, 22, 22]],
+  ["فطره الله التي فطر الناس عليها", [30, 30, 30]],
+  ["وما انت بمومن لنا", [12, 17, 17]],
+  ["يعرفونه كما يعرفون ابناهم", [2, 146, 146]],
+  ["وتلك حجتنا اتيناها ابراهيم علي قومه", [6, 83, 86]],
+  ["من كفر بالله من بعد ايمانه الا من اكره وقلبه مطمين بالايمان", [16, 106, 106]],
+  ["الا من اكره وقلبه مطمين بالايمان", [16, 106, 106]],
+  ["وقلبه مطمين بالايمان", [16, 106, 106]],
+  ["ولما يدخل الايمان في قلوبكم", [49, 14, 14]],
+  ["الذين امنوا وعملوا الصالحات", [2, 25, 25]],
+  ["يا ايها الذين امنوا كتب عليكم الصيام", [2, 183, 183]],
+  ["الذين امنوا ولم يلبسوا ايمانهم بظلم", [6, 82, 82]],
+  ["وان طايفتان من المومنين اقتتلوا", [49, 9, 9]],
+  ["فمن يعمل من الصالحات وهو مومن فلا كفران لسعيه", [21, 94, 94]],
+  ["ان المنافقين في الدرك الاسفل من النار", [4, 145, 145]],
+  ["ومن يعص الله ورسوله ويتعد حدوده", [4, 14, 14]],
+  ["ومن يقتل مومنا متعمدا فجزاوه جهنم", [4, 93, 93]],
+  ["قد افلح المومنون", [23, 1, 1]],
+  ["اوليك هم المومنون", [8, 4, 4]],
+  ["فاخرجنا من كان فيها من المومنين", [51, 35, 36]],
+  ["يا قوم ان كنتم امنتم بالله فعليه توكلوا", [10, 84, 84]],
+  ["فمن يكفر بالطاغوت ويومن بالله", [2, 256, 256]],
+  ["والذين امنوا بالباطل وكفروا بالله", [29, 52, 52]],
+  ["قالوا نعبد الهك واله ابايك", [2, 133, 133]],
+  ["فاخشوهم فزادهم ايمانا", [3, 173, 173]],
+  ["ليستيقن الذين اوتوا الكتاب", [74, 31, 31]],
+  ["قل هذه سبيلي ادعو الي الله علي بصيره", [12, 108, 108]],
+  ["وما للظالمين من انصار", [2, 270, 270]],
+  ["يا ايها الذين امنوا خذوا حذركم", [4, 71, 71]],
+  ["فاسقيناكموه", [15, 22, 22]],
+  ["اني", [8, 12, 12]],
+  ["انني", [41, 33, 33]],
+  ["لكني", [7, 61, 61]],
+  ["لعلي", [23, 100, 100]],
+  ["ذلك", [2, 2, 2]],
+  ["الحاقه", [69, 1, 1]],
+  ["ليس كمثله شي وهو السميع البصير", [42, 11, 11]],
+  ["قل يحييها الذي انشاها اول مره وهو بكل خلق عليم", [36, 79, 79]],
+  ["ادع الي سبيل ربك بالحكمه والموعظه الحسنه وجادلهم بالتي هي احسن", [16, 125, 125]],
+  ["وما رميت اذ رميت ولكن الله رمي", [8, 17, 17]],
+  ["لا تدركه الابصار وهو يدرك الابصار", [6, 103, 103]],
+  ["ان الدين عند الله الاسلام", [3, 19, 19]],
+  ["واذا تليت عليهم اياته زادتهم ايمانا", [8, 2, 2]],
+  ["قل ارايتم ان جعل الله عليكم الليل سرمدا الي يوم القيامه من اله غير الله ياتيكم بضيا افلا تسمعون", [28, 71, 71]],
+  // Tafsir Ilmi Topic 1 (Al-Ahqaf 46:15-16, Luqman 31:14, Al-Baqarah 2:233)
+  ["ووصينا الانسان بوالديه احسانا حملته امه كرها ووضعته كرها وحمله وفصاله ثلاثون شهرا حتي اذا بلغ اشده وبلغ اربعين سنه قال رب اوزعني ان اشكر نعمتك التي انعمت علي وعلي والدي وان اعمل صالحا ترضاه واصلح لي في ذريتي اني تبت اليك واني من المسلمين", [46, 15, 15]],
+  ["ووصينا الانسان بوالديه احسانا حملته امه كرها ووضعته كرها وحمله وفصاله ثلاثون شهرا", [46, 15, 15]],
+  ["وحمله وفصاله ثلاثون شهرا", [46, 15, 15]],
+  ["رب اوزعني ان اشكر نعمتك التي انعمت علي وعلي والدي وان اعمل صالحا ترضاه واصلح لي في ذريتي اني تبت اليك واني من المسلمين", [46, 15, 15]],
+  ["اوليك الذين نتقبل عنهم احسن ما عملوا ونتجاوز عن سيياتهم في اصحاب الجنه وعد الصدق الذي كانوا يوعدون", [46, 16, 16]],
+  ["وفصاله في عامين", [31, 14, 14]],
+  ["والوالدات يرضعن اولادهن حولين كاملين", [2, 233, 233]],
+  // Tafsir Ilmi Topic 2 (Al-Mu'minun 23:12-14)
+  ["ولقد خلقنا الانسان من سلاله من طين ثم جعلناه نطفه في قرار مكين ثم خلقنا النطفه علقه فخلقنا العلقه مضغه فخلقنا المضغه عظاما فكسونا العظام لحما ثم انشاناه خلقا اخر فتبارك الله احسن الخالقين", [23, 12, 14]],
+  ["ولقد خلقنا الانسان من سلاله من طين", [23, 12, 12]],
+  ["ثم انشاناه خلقا اخر", [23, 14, 14]],
+  ["فتبارك الله احسن الخالقين", [23, 14, 14]],
+  ["خلقا اخر", [23, 14, 14]],
+  ["فكسونا العظام لحما", [23, 14, 14]],
+  // Tafsir Ilmi Topic 3 (Al-Dhariyat 51:15-21)
+  ["ان المتقين في جنات وعيون اخذين ما اتاهم ربهم انهم كانوا قبل ذلك محسنين كانوا قليلا من الليل ما يهجعون وبالاسحار هم يستغفرون وفي اموالهم حق للسائل والمحروم وفي الارض ايات للموقنين وفي انفسكم افلا تبصرون", [51, 15, 21]],
+  ["ان المتقين في جنات وعيون اخذين ما اتاهم ربهم انهم كانوا قبل ذلك محسنين كانوا قليلا من الليل ما يهجعون وبالاسحار هم يستغفرون وفي اموالهم حق للسايل والمحروم وفي الارض ايات للموقنين وفي انفسكم افلا تبصرون", [51, 15, 21]],
+  // Tafsir Ilmi Topic 4 (Al-Baqarah 2:222-223)
+  ["ويسالونك عن المحيض قل هو اذي فاعتزلوا النسا في المحيض ولا تقربوهن حتي يطهرن فاذا تطهرن فاتوهن من حيث امركم الله ان الله يحب التوابين ويحب المتطهرين نساوكم حرث لكم فاتوا حرثكم اني شيتم وقدموا لانفسكم واتقوا الله واعلموا انكم ملاقوه وبشر المومنين", [2, 222, 223]],
+  ["ويسالونك عن المحيض قل هو اذي فاعتزلوا النسا في المحيض", [2, 222, 222]],
+  ["ويسالونك عن المحيض", [2, 222, 222]],
+  ["نساوكم حرث لكم", [2, 223, 223]],
+  ["حرث لكم", [2, 223, 223]],
+  // Tafsir Ilmi Topic 5 (Al-Zumar 39:5-6)
+  ["خلق السماوات والارض بالحق يكور الليل علي النهار ويكور النهار علي الليل وسخر الشمس والقمر كل يجري لاجل مسمي الا هو العزيز الغفار خلقكم من نفس واحده ثم جعل منها زوجها وانزل لكم من الانعام ثمانيه ازواج يخلقكم في بطون امهاتكم خلقا من بعد خلق في ظلمات ثلاث ذلكم الله ربكم له الملك لا اله الا هو فاني تصرفون", [39, 5, 6]],
+  ["يكور الليل علي النهار ويكور النهار علي الليل", [39, 5, 5]],
+  ["يكور", [39, 5, 5]],
+  ["في ظلمات ثلاث", [39, 6, 6]],
+  // Tafsir Ilmi Topic 6 (Al-Mu'minun 23:17-20)
+  ["ولقد خلقنا فوقكم سبع طرايق وما كنا عن الخلق غافلين وانزلنا من السما ما بقدر فاسكناه في الارض وانا علي ذهاب به لقادرون فانشانا لكم به جنات من نخيل واعناب لكم فيها فواكه كثيره ومنها تاكلون وشجره تخرج من طور سينا تنبت بالدهن وصبغ للاكلين", [23, 17, 20]],
+  ["وانزلنا من السما ما بقدر فاسكناه في الارض", [23, 18, 18]],
+  ["وشجره تخرج من طور سينا تنبت بالدهن وصبغ للاكلين", [23, 20, 20]],
+  ["فاسكناه في الارض", [23, 18, 18]],
+  ["سبع طرايق", [23, 17, 17]],
+  ["بقدر", [23, 18, 18]],
+  // Tafsir Ilmi Topic 7 (Al-Jathiyah 45:12-15)
+  ["الله الذي سخر لكم البحر لتجري الفلك فيه بامره ولتبتغوا من فضله ولعلكم تشكرون وسخر لكم ما في السماوات وما في الارض جميعا منه ان في ذلك لايات لقوم يتفكرون قل للذين امنوا يغفروا للذين لا يرجون ايام الله ليجزي قوما بما كانوا يكسبون من عمل صالحا فلنفسه ومن اسا فعليها ثم الي ربكم ترجعون", [45, 12, 15]],
+  ["قل للذين امنوا يغفروا للذين لا يرجون ايام الله", [45, 14, 14]],
+  // Tafsir Ilmi Topic 8 (Al-Ra'd 13:12-14)
+  ["هو الذي يريكم البرق خوفا وطمعا وينشي السحاب الثقال ويسبح الرعد بحمده والملايكه من خيفته ويرسل الصواعق فيصيب بها من يشا وهم يجادلون في الله وهو شديد المحال له دعوه الحق والذين يدعون من دونه لا يستجيبون لهم بشي الا كباسط كفيه الي الما ليبلغ فاه وما هو ببالغه وما دعا الكافرين الا في ضلال", [13, 12, 14]],
+  ["الا كباسط كفيه الي الما ليبلغ فاه وما هو ببالغه", [13, 14, 14]],
+  // Tafsir Ilmi Topic 9 (Yasin 36:38-40)
+  ["والشمس تجري لمستقر لها ذلك تقدير العزيز العليم والقمر قدرناه منازل حتي عاد كالعرجون القديم لا الشمس ينبغي لها ان تدرك القمر ولا الليل سابق النهار وكل في فلك يسبحون", [36, 38, 40]],
+  ["لمستقر لها", [36, 38, 38]],
+  ["وكل في فلك يسبحون", [36, 40, 40]],
+  ["تجري", [36, 38, 38]],
+  // Tafsir Ilmi Topic 10 (Saba' 34:1-2)
+  ["الحمد لله الذي له ما في السماوات وما في الارض وله الحمد في الاخره وهو الحكيم الخبير يعلم ما يلج في الارض وما يخرج منها وما ينزل من السما وما يعرج فيها وهو الرحيم الغفور", [34, 1, 2]],
+  ["الرحيم الغفور", [34, 2, 2]],
+  ["وانا علي ذهاب به لقادرون", [23, 18, 18]],
+];
+
+const QURAN_CATALOG_MAP = new Map<string, QuranReference>(
+  QURAN_VERSE_CATALOG.map(([text, [surah, ayahStart, ayahEnd]]) => [
+    text,
+    { surah, ayahStart, ayahEnd },
+  ])
+);
+
+export function findQuranVerseByText(text: string): QuranReference | null {
+  if (!text || typeof text !== 'string') return null;
+
+  const trimmed = text.replace(/[﴿﴾]/g, '').trim();
+  const normalized = normalizeArabicForQuranMatch(trimmed);
+  if (!normalized) return null;
+
+  const exact = QURAN_CATALOG_MAP.get(normalized);
+  if (exact) return exact;
+
+  if (normalized.length >= 14 && normalized.includes(' ')) {
+    for (const [catalogText, ref] of QURAN_VERSE_CATALOG) {
+      if (
+        catalogText.includes(normalized) ||
+        (catalogText.length >= 16 && normalized.includes(catalogText))
+      ) {
+        return {
+          surah: ref[0],
+          ayahStart: ref[1],
+          ayahEnd: ref[2],
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
+export function extractQuranVersesFromText(
+  text: string,
+  fallbackSourceLabel?: string
+): ExtractedQuranVerse[] {
+  if (!text || typeof text !== 'string') return [];
+
+  const results: ExtractedQuranVerse[] = [];
+  const seen = new Set<string>();
+
+  const pushRef = (excerpt: string, ref: QuranReference) => {
+    const key = `${ref.surah}:${ref.ayahStart}-${ref.ayahEnd}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const label = formatQuranSourceLabel(ref);
+    results.push({
+      excerpt,
+      surah: ref.surah,
+      ayahStart: ref.ayahStart,
+      ayahEnd: ref.ayahEnd,
+      label,
+      quranSource: label,
+      verseKey: `${ref.surah}:${ref.ayahStart}`,
+      mp3Url: getOnlineQuranMp3Url(ref.surah, ref.ayahStart),
+    });
+  };
+
+  for (const match of text.matchAll(/﴿([^﴾]+)﴾/g)) {
+    const excerpt = match[1].trim();
+    if (!excerpt) continue;
+    const found = findQuranVerseByText(excerpt);
+    if (found) {
+      pushRef(excerpt, found);
+    }
+  }
+
+  if (results.length === 0) {
+    if (fallbackSourceLabel) {
+      for (const ref of parseQuranReferences(fallbackSourceLabel)) {
+        pushRef(text.trim(), ref);
+      }
+    }
+    if (results.length === 0) {
+      const whole = findQuranVerseByText(text);
+      if (whole) {
+        pushRef(text.trim(), whole);
+      }
+    }
+  }
+
+  return results;
 }

@@ -96,10 +96,43 @@ function playWarmChime(freq: number, durationSec: number, gainPeak: number): voi
   osc2.stop(now + durationSec + 0.02);
 }
 
+function playFirecrackerSparkle(): void {
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state !== 'running') return;
+
+  const now = ctx.currentTime;
+  const sampleCount = Math.floor(ctx.sampleRate * 0.085);
+  const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+  const channel = buffer.getChannelData(0);
+  for (let i = 0; i < sampleCount; i += 1) {
+    const env = Math.pow(1 - i / sampleCount, 2.2);
+    channel[i] = (Math.random() * 2 - 1) * env;
+  }
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+
+  const bandpass = ctx.createBiquadFilter();
+  bandpass.type = 'bandpass';
+  bandpass.frequency.setValueAtTime(2400, now);
+  bandpass.Q.setValueAtTime(1.4, now);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.055, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+
+  noise.connect(bandpass);
+  bandpass.connect(gain);
+  gain.connect(ctx.destination);
+  noise.start(now);
+  noise.stop(now + 0.09);
+}
+
 export function playModuleStepChime(stepIndex: number): void {
   if (!isModuleAudioEnabled()) return;
   const freq =
     MODULE_FREQUENCIES[Math.max(0, Math.min(stepIndex, MODULE_FREQUENCIES.length - 1))];
+  playFirecrackerSparkle();
   playWarmChime(freq, 0.24, 0.075);
 }
 

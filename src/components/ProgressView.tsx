@@ -32,6 +32,11 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   const [confirmReset, setConfirmReset] = useState(false);
 
   const isNahu = subjectId === 'nahu';
+  const isTauhid = subjectId === 'tauhid';
+  const isTafsirIlmi = subjectId === 'tafsir-ilmi';
+  const isTafsirNasafi = subjectId === 'tafsir-nasafi';
+  const isSirah = subjectId === 'sirah';
+  const isFeqah = subjectId === 'feqah';
   const lessons = useMemo(() => getLessonsForSubject(subjectId), [subjectId]);
   const exercises = useMemo(() => getExercisesForSubject(subjectId), [subjectId]);
   const flashcards = useMemo(() => getFlashcardsForSubject(subjectId), [subjectId]);
@@ -54,6 +59,16 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     a.href = url;
     a.download = isNahu
       ? 'rekod-taudhih-nahu-tingkatan-3.json'
+      : isTauhid
+      ? 'rekod-tauhid-tingkatan-3.json'
+      : isTafsirIlmi
+      ? 'rekod-tafsir-ilmi-tingkatan-3.json'
+      : isTafsirNasafi
+      ? 'rekod-tafsir-nasafi-tingkatan-3.json'
+      : isSirah
+      ? 'rekod-sirah-nabawiyah-tingkatan-3.json'
+      : isFeqah
+      ? 'rekod-feqah-tingkatan-3.json'
       : 'rekod-durus-akhlaq-tingkatan-3.json';
     a.click();
     URL.revokeObjectURL(url);
@@ -71,7 +86,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             Kemajuan Pelajar &amp; Penanda Buku
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#625B4F]">
-            Pantau pencapaian merentas {lessons.length} pelajaran ({isNahu ? 'Taudhih al-Nahwi' : 'Durus al-Akhlaq'}), latihan buku teks, nota peribadi, kad imbas, dan sejarah keputusan kuiz anda. Semua data disimpan secara lokal dalam pelayar ini.
+            Pantau pencapaian merentas {lessons.length} pelajaran ({isNahu ? 'Taudhih al-Nahwi' : isTauhid ? 'Ilmu Tauhid & Firaq' : isTafsirIlmi ? "Al-Tafsir al-'Ilmi" : isTafsirNasafi ? "Taysir Tafsir al-Nasafi (Juzuk 'Amma)" : isSirah ? 'Al-Sirah al-Nabawiyyah (Juzuk 3)' : isFeqah ? "Taqrib Fath al-Qarib fi al-Fiqh al-Shafi'i" : 'Durus al-Akhlaq'}), latihan buku teks, nota peribadi, kad imbas, dan sejarah keputusan kuiz anda. Semua data disimpan secara lokal dalam pelayar ini.
           </p>
         </div>
 
@@ -140,7 +155,19 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             <span className="text-base font-normal text-[#625B4F]">/ {exercises.length}</span>
           </p>
           <p className="mt-1 text-xs text-[#625B4F]">
-            {isNahu ? 'Soalan & Tatbiqat Nahu' : "Soalan Namazij al-As'ilah"}
+            {isNahu
+              ? 'Soalan & Tatbiqat Nahu'
+              : isTauhid
+              ? 'Soalan Kitab & Peperiksaan al-Azhar'
+              : isTafsirIlmi
+              ? "Soalan Tafsir & I'jaz 'Ilmi"
+              : isTafsirNasafi
+              ? "Soalan Tafsir & Balaghah Juzuk 'Amma"
+              : isSirah
+              ? 'Soalan Al-Sirah al-Nabawiyyah'
+              : isFeqah
+              ? "Soalan Fiqh Syafi'i"
+              : "Soalan Namazij al-As'ilah"}
           </p>
         </div>
 
@@ -330,7 +357,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
 
           {progress.quizHistory.length === 0 ? (
             <p className="mt-4 text-sm text-[#625B4F] leading-relaxed">
-              Belum ada percubaan kuiz direkodkan. Cuba kuiz di dalam setiap bab atau simulasi 15 bab melalui halaman Kuiz &amp; Kad.
+              Belum ada percubaan kuiz direkodkan. Cuba kuiz di dalam setiap bab atau simulasi {lessons.length} bab melalui halaman Kuiz &amp; Kad.
             </p>
           ) : (
             <div className="mt-4 overflow-x-auto">

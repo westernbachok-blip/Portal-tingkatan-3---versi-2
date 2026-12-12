@@ -11,6 +11,11 @@ import type {
 const STORAGE_KEYS: Record<SubjectId, string> = {
   akhlak: 'durus_akhlaq_t3_progress_v1',
   nahu: 'taudhih_nahu_t3_progress_v1',
+  tauhid: 'taudhih_tauhid_t3_progress_v1',
+  'tafsir-ilmi': 'tafsir_ilmi_t3_progress_v1',
+  'tafsir-nasafi': 'tafsir_nasafi_t3_progress_v1',
+  sirah: 'sirah_nabawiyah_t3_progress_v1',
+  feqah: 'feqah_taqrib_t3_progress_v1',
 };
 const PREFS_KEY = 'durus_akhlaq_t3_prefs_v1';
 
@@ -58,6 +63,23 @@ export function useStudentProgress(subjectId: SubjectId = 'akhlak') {
   >(() => ({
     akhlak: readStorage<StudentProgress>(STORAGE_KEYS.akhlak, DEFAULT_PROGRESS),
     nahu: readStorage<StudentProgress>(STORAGE_KEYS.nahu, DEFAULT_PROGRESS),
+    tauhid: readStorage<StudentProgress>(STORAGE_KEYS.tauhid, DEFAULT_PROGRESS),
+    'tafsir-ilmi': readStorage<StudentProgress>(
+      STORAGE_KEYS['tafsir-ilmi'],
+      DEFAULT_PROGRESS
+    ),
+    'tafsir-nasafi': readStorage<StudentProgress>(
+      STORAGE_KEYS['tafsir-nasafi'],
+      DEFAULT_PROGRESS
+    ),
+    sirah: readStorage<StudentProgress>(
+      STORAGE_KEYS.sirah,
+      DEFAULT_PROGRESS
+    ),
+    feqah: readStorage<StudentProgress>(
+      STORAGE_KEYS.feqah,
+      DEFAULT_PROGRESS
+    ),
   }));
 
   const [prefs, setPrefs] = useState<ReadingPreferences>(() =>
@@ -75,6 +97,26 @@ export function useStudentProgress(subjectId: SubjectId = 'akhlak') {
       window.localStorage.setItem(
         STORAGE_KEYS.nahu,
         JSON.stringify(progressBySubject.nahu)
+      );
+      window.localStorage.setItem(
+        STORAGE_KEYS.tauhid,
+        JSON.stringify(progressBySubject.tauhid)
+      );
+      window.localStorage.setItem(
+        STORAGE_KEYS['tafsir-ilmi'],
+        JSON.stringify(progressBySubject['tafsir-ilmi'])
+      );
+      window.localStorage.setItem(
+        STORAGE_KEYS['tafsir-nasafi'],
+        JSON.stringify(progressBySubject['tafsir-nasafi'])
+      );
+      window.localStorage.setItem(
+        STORAGE_KEYS.sirah,
+        JSON.stringify(progressBySubject.sirah)
+      );
+      window.localStorage.setItem(
+        STORAGE_KEYS.feqah,
+        JSON.stringify(progressBySubject.feqah)
       );
     } catch {
       // Ignore storage quota errors cleanly

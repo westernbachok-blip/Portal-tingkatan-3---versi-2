@@ -117,10 +117,13 @@ export const NAHU_TOC_CHAPTERS: NahuTocChapterEntry[] = [
     startBookPage: 43,
     summaryMalay:
       'Syarat I\'rab Asma\' al-Sittah dengan huruf (Waw, Alif, Ya\') serta bahasa Itmam, Qasr dan Naqs; definisi Muthanna, syaratnya dan kata-kata Mulhaq bil-Muthanna.',
-    interactiveAvailable: false,
+    interactiveAvailable: true,
+    lessonId: 3,
     subtopics: [
-      { titleArabic: 'الأَسْمَاءُ السِّتَّةُ وَإِعْرَابُهَا', titleMalay: 'Al-Asma\' al-Sittah & Syarat I\'rabnya', bookPage: 43 },
-      { titleArabic: 'المُثَنَّى وَإِعْرَابُهُ وَالمُلْحَقُ بِهِ', titleMalay: 'Al-Muthanna & Mulhaq Muthanna', bookPage: 51 },
+      { titleArabic: 'الأَسْمَاءُ السِّتَّةُ وَإِعْرَابُهَا وَشُرُوْطُهَا', titleMalay: 'Al-Asma\' al-Sittah: I\'rab & 4+2 Syaratnya', bookPage: 43 },
+      { titleArabic: 'اللُّغَاتُ الوَارِدَةُ فِي الأَسْمَاءِ السِّتَّةِ', titleMalay: '3 Bahasa dalam Asma\' Sittah: Itmam, Qasr & Naqs', bookPage: 47 },
+      { titleArabic: 'المُثَنَّى وَتَعْرِيْفُهُ وَالمُلْحَقُ بِهِ', titleMalay: 'Al-Muthanna, Syarat & Mulhaq bil-Muthanna', bookPage: 51 },
+      { titleArabic: 'كِلَا وَكِلْتَا وَإِعْرَابُ المُثَنَّى وَالمُلْحَقِ بِهِ', titleMalay: 'Kila, Kilta & 2 Bahasa I\'rab Muthanna', bookPage: 53 },
     ],
   },
   {
@@ -134,13 +137,14 @@ export const NAHU_TOC_CHAPTERS: NahuTocChapterEntry[] = [
     startBookPage: 56,
     summaryMalay:
       'Lima baki bab I\'rab bil-Niyabah lengkap dengan kata Mulhaq, hukum Mamnu\' min al-Sarf, Af\'al al-Khamsah, I\'rab Isim/Fiil Mu\'tall, serta himpunan Tatbiqat dan Latihan Unit 2.',
-    interactiveAvailable: false,
+    interactiveAvailable: true,
+    lessonId: 4,
     subtopics: [
-      { titleArabic: 'جَمْعُ المُذَكَّرِ السَّالِمُ وَإِعْرَابُهُ وَالمُلْحَقُ بِهِ', titleMalay: 'Jam\' Mudhakkar Salim & Mulhaqnya', bookPage: 56 },
+      { titleArabic: 'جَمْعُ المُذَكَّرِ السَّالِمُ وَالمُلْحَقُ بِهِ وَحَرَكَةُ النُّوْنِ', titleMalay: 'Jam\' Mudhakkar Salim, Mulhaq & Baris Nun', bookPage: 56 },
       { titleArabic: 'جَمْعُ المُؤَنَّثِ السَّالِمُ وَإِعْرَابُهُ وَالمُلْحَقُ بِهِ', titleMalay: 'Jam\' Mu\'annath Salim & Mulhaqnya', bookPage: 68 },
       { titleArabic: 'المَمْنُوْعُ مِنَ الصَّرْفِ', titleMalay: 'Al-Mamnu\' min al-Sarf (Tanda Jar Fathah)', bookPage: 73 },
       { titleArabic: 'الأَفْعَالُ الخَمْسَةُ', titleMalay: 'Al-Af\'al al-Khamsah (Thubut & Hadhf Nun)', bookPage: 74 },
-      { titleArabic: 'المُعْتَلُّ مِنَ الأَسْمَاءِ وَالأَفْعَالِ وَإِعْرَابُهُ + أَسْئِلَةٌ وَتَطْبِيْقَاتٌ', titleMalay: 'Mu\'tall Isim/Fiil & Latihan Unit 2', bookPage: 75 },
+      { titleArabic: 'المُعْتَلُّ مِنَ الأَسْمَاءِ وَالأَفْعَالِ + أَسْئِلَةٌ وَتَطْبِيْقَاتٌ', titleMalay: 'Isim Maqsur/Manqus, Fiil Mu\'tall & Latihan Unit 2', bookPage: 75 },
     ],
   },
   {
@@ -154,11 +158,12 @@ export const NAHU_TOC_CHAPTERS: NahuTocChapterEntry[] = [
     startBookPage: 83,
     summaryMalay:
       'Takrif Nakirah dan 6 jenis Ma\'rifah; pembahagian Damir Muttasil, Munfasil dan Mustatir; hukum bersambung atau terpisah Damir dengan amilnya; serta hukum Nun al-Wiqayah sebelum Ya\' al-Mutakallim.',
-    interactiveAvailable: false,
+    interactiveAvailable: true,
+    lessonId: 5,
     subtopics: [
       { titleArabic: 'النَّكِرَةُ وَالمَعْرِفَةُ', titleMalay: 'Nakirah & 6 Jenis Ma\'rifah', bookPage: 83 },
       { titleArabic: 'الضَّمِيْرُ: المُتَّصِلُ وَالمُنْفَصِلُ وَالمُسْتَتِرُ', titleMalay: 'Damir Muttasil, Munfasil & Mustatir', bookPage: 85 },
-      { titleArabic: 'اتِّصَالُ الضَّمِيْرِ بِعَامِلِهِ وَانْفِصَالُهُ', titleMalay: 'Hukum Ittisal & Infisal Damir', bookPage: 95 },
+      { titleArabic: 'اتِّصَالُ الضَّمِيْرِ بِعَامِلِهِ وَانْفِصَالُهُ', titleMalay: 'Hukum Ittisal, Infisal & Tertib Damir', bookPage: 95 },
       { titleArabic: 'نُوْنُ الوِقَايَةِ قَبْلَ يَاءِ المُتَكَلِّمِ + تَطْبِيْقٌ وَإِعْرَابٌ', titleMalay: 'Nun al-Wiqayah & Model I\'rab', bookPage: 106 },
     ],
   },
@@ -173,11 +178,13 @@ export const NAHU_TOC_CHAPTERS: NahuTocChapterEntry[] = [
     startBookPage: 118,
     summaryMalay:
       'Pembahagian Isim, Kunyah dan Laqab serta susunan dan hukum I\'rab antara keduanya; Murtajal dan Manqul; serta perbezaan \'Alam Shakhs dan \'Alam Jins.',
-    interactiveAvailable: false,
+    interactiveAvailable: true,
+    lessonId: 6,
     subtopics: [
-      { titleArabic: 'العَلَمُ وَتَقْسِيْمَاتُهُ', titleMalay: 'Definisi al-\'Alam & Jenis Lafaznya', bookPage: 118 },
-      { titleArabic: 'التَّرْتِيْبُ بَيْنَ الاِسْمِ وَالكُنْيَةِ وَاللَّقَبِ', titleMalay: 'Susunan & I\'rab Isim, Kunyah dan Laqab', bookPage: 121 },
-      { titleArabic: 'عَلَمُ الشَّخْصِ وَالجِنْسِ وَأَنْوَاعُهُمَا + تَطْبِيْقٌ', titleMalay: '\'Alam Shakhs, \'Alam Jins & Latihan', bookPage: 128 },
+      { titleArabic: 'العَلَمُ وَتَعْرِيْفُهُ وَتَقْسِيْمُهُ إِلَى اسْمٍ وَكُنْيَةٍ وَلَقَبٍ', titleMalay: 'Takrif al-\'Alam: Isim, Kunyah & Laqab', bookPage: 118 },
+      { titleArabic: 'التَّرْتِيْبُ بَيْنَ الاِسْمِ وَالكُنْيَةِ وَاللَّقَبِ وَإِعْرَابُهَا', titleMalay: 'Susunan & I\'rab Isim, Kunyah dan Laqab', bookPage: 121 },
+      { titleArabic: 'المُرْتَجَلُ وَالمَنْقُوْلُ وَالمُفْرَدُ وَالمُرَكَّبُ', titleMalay: 'Murtajal & Manqul; Mufrad & 3 Murakkab', bookPage: 124 },
+      { titleArabic: 'عَلَمُ الشَّخْصِ وَعَلَمُ الجِنْسِ وَأَحْكَامُهُمَا + تَطْبِيْقٌ وَإِعْرَابٌ', titleMalay: '\'Alam Shakhs, \'Alam Jins & I\'rab', bookPage: 128 },
     ],
   },
   {
@@ -191,9 +198,12 @@ export const NAHU_TOC_CHAPTERS: NahuTocChapterEntry[] = [
     startBookPage: 133,
     summaryMalay:
       'Lafaz Ism al-Isharah bagi mufrad, muthanna dan jamak; martabat dekat/sederhana/jauh (Kaf al-Khitab & Lam al-Bu\'d); serta kata tunjuk tempat (Huna, Hunaka, Thamma).',
-    interactiveAvailable: false,
+    interactiveAvailable: true,
+    lessonId: 7,
     subtopics: [
-      { titleArabic: 'اسْمُ الإِشَارَةِ (المُفْرَدُ، المُثَنَّى، الجَمْعُ، المَكَانُ)', titleMalay: 'Ism Isharah Benda & Tempat', bookPage: 133 },
+      { titleArabic: 'اسْمُ الإِشَارَةِ لِلْمُفْرَدِ وَالمُثَنَّى وَالجَمْعِ', titleMalay: 'Ism Isharah Mufrad, Muthanna & Jamak', bookPage: 133 },
+      { titleArabic: 'مَرَاتِبُ المُشَارِ إِلَيْهِ (القُرْبُ وَالبُعْدُ وَالوُسْطَى)', titleMalay: 'Martabat Dekat, Sederhana & Jauh', bookPage: 135 },
+      { titleArabic: 'الإِشَارَةُ إِلَى المَكَانِ (هُنَا، هُنَاكَ، ثَمَّ)', titleMalay: 'Kata Tunjuk Khusus Tempat', bookPage: 137 },
       { titleArabic: 'أَسْئِلَةٌ وَتَطْبِيْقٌ وَنَمُوْذَجٌ لِلْإِعْرَابِ', titleMalay: 'Latihan & Contoh I\'rab Isharah', bookPage: 138 },
     ],
   },
@@ -208,12 +218,13 @@ export const NAHU_TOC_CHAPTERS: NahuTocChapterEntry[] = [
     startBookPage: 140,
     summaryMalay:
       'Mawsul Harfi (5 huruf) dan Mawsul Ismi (Khas & Mushtarak: Man, Ma, Al, Dhu, Dha, Ayy); syarat Silah al-Mawsul dan Damir \'A\'id; serta syarat menggugurkan \'A\'id yang marfu\', mansub atau majrur.',
-    interactiveAvailable: false,
+    interactiveAvailable: true,
+    lessonId: 8,
     subtopics: [
-      { titleArabic: 'المَوْصُوْلُ الحَرْفِيُّ', titleMalay: 'Al-Mawsul al-Harfi', bookPage: 140 },
-      { titleArabic: 'المَوْصُوْلُ الاِسْمِيُّ (الخَاصُّ وَالمُشْتَرَكُ)', titleMalay: 'Al-Mawsul al-Ismi Khas & Mushtarak', bookPage: 145 },
-      { titleArabic: 'صِلَةُ المَوْصُوْلِ وَشُرُوْطُهَا', titleMalay: 'Syarat Silah al-Mawsul', bookPage: 159 },
-      { titleArabic: 'حَذْفُ العَائِدِ + أَسْئِلَةٌ وَإِعْرَابٌ', titleMalay: 'Hadhf al-\'A\'id, Latihan & I\'rab', bookPage: 165 },
+      { titleArabic: 'المَوْصُوْلُ الحَرْفِيُّ (أَنْ، أَنَّ، كَيْ، مَا، لَوْ)', titleMalay: 'Al-Mawsul al-Harfi (5 Huruf Masdar)', bookPage: 140 },
+      { titleArabic: 'المَوْصُوْلُ الاِسْمِيُّ الخَاصُّ وَالمُشْتَرَكُ', titleMalay: 'Mawsul Ismi Khas (8) & Mushtarak (6)', bookPage: 145 },
+      { titleArabic: 'صِلَةُ المَوْصُوْلِ وَشُرُوْطُهَا وَمُطَابَقَةُ العَائِدِ', titleMalay: 'Syarat Silah al-Mawsul & \'A\'id', bookPage: 160 },
+      { titleArabic: 'حَذْفُ العَائِدِ المَرْفُوْعِ وَالمَنْصُوْبِ وَالمَجْرُوْرِ + إِعْرَابٌ', titleMalay: 'Hadhf al-\'A\'id, Tatbiq & Model I\'rab', bookPage: 165 },
     ],
   },
   {
@@ -226,11 +237,14 @@ export const NAHU_TOC_CHAPTERS: NahuTocChapterEntry[] = [
     pageRange: 'm.s. 176–185',
     startBookPage: 176,
     summaryMalay:
-      'Jenis Al-Ta\'rif (Ahdiyyah, Jinsiyyah, Istighraqiyyah), Al-Zaidah (lazimah & ghayr lazimah), mim ganti lam dalam dialek Himyar, serta \'Alam bil-Ghalabah.',
-    interactiveAvailable: false,
+      'Khilaf alat ta\'rif (Al-Khalil vs Sibawayh), «أَلْ» al-Mu\'arrifah (\'Ahdiyyah 3 jenis & Jinsiyyah 2 jenis), «أَلْ» al-Zaidah (lazimah & darurat syair), «أَلْ» li-Lamh al-Asl pada \'Alam Manqul, serta \'Alam bil-Ghalabah dan hukum hazafnya.',
+    interactiveAvailable: true,
+    lessonId: 9,
     subtopics: [
-      { titleArabic: 'المُعَرَّفُ بِأَدَاةِ التَّعْرِيْفِ (أَلْ)', titleMalay: 'Jenis-Jenis Al-Ta\'rif & Al-Zaidah', bookPage: 176 },
-      { titleArabic: 'العَلَمُ بِالغَلَبَةِ + أَسْئِلَةٌ وَتَطْبِيْقَاتٌ', titleMalay: '\'Alam bil-Ghalabah & Latihan', bookPage: 181 },
+      { titleArabic: 'أَلْ المُعَرِّفَةُ: العَهْدِيَّةُ وَالجِنْسِيَّةُ وَخِلَافُ النُّحَاةِ', titleMalay: 'Khilaf Alat Ta\'rif & «أَلْ» al-Mu\'arrifah (\'Ahdiyyah & Jinsiyyah)', bookPage: 176 },
+      { titleArabic: 'أَلْ الزَّائِدَةُ: اللَّازِمَةُ وَغَيْرُ اللَّازِمَةِ (الِاضْطِرَارِيَّةُ)', titleMalay: '«أَلْ» al-Zaidah Lazimah & Ghayr Lazimah', bookPage: 177 },
+      { titleArabic: 'أَلْ لِلَمْحِ الأَصْلِ (الصِّفَةِ) فِيْ الأَعْلَامِ المَنْقُوْلَةِ', titleMalay: '«أَلْ» li-Lamh al-Asl pada \'Alam Manqul', bookPage: 180 },
+      { titleArabic: 'العَلَمُ بِالغَلَبَةِ (المُقْتَرِنُ بِـ«أَلْ» وَالمُضَافُ) + تَطْبِيْقَاتٌ', titleMalay: '\'Alam bil-Ghalabah, Hukumnya & Tatbiqat', bookPage: 182 },
     ],
   },
   {
@@ -244,7 +258,8 @@ export const NAHU_TOC_CHAPTERS: NahuTocChapterEntry[] = [
     startBookPage: 186,
     summaryMalay:
       'Dua jenis Mubtada\' (lahu khabar vs fa\'il saddu masadd al-khabar); jenis Khabar (Mufrad, Jumlah, Shibh Jumlah) & syarat Rabit; Musawighat Ibtida\' bil-Nakirah; hukum wajib Taqdim/Ta\'khir, Hadhf Mubtada\'/Khabar dan Ta\'addud al-Khabar.',
-    interactiveAvailable: false,
+    interactiveAvailable: true,
+    lessonId: 10,
     subtopics: [
       { titleArabic: 'المُبْتَدَأُ قِسْمَانِ وَشُرُوْطُ المُبْتَدَأِ المُسْتَغْنِي عَنِ الخَبَرِ', titleMalay: 'Mubtada\' Berserta Khabar vs Sadda Masadda', bookPage: 186 },
       { titleArabic: 'تَطَابُقُ الوَصْفِ مَعَ مَرْفُوْعِهِ وَالعَامِلُ فِيْهِمَا', titleMalay: 'Tatabuq Wasf & \'Amil Mubtada\' Khabar', bookPage: 193 },

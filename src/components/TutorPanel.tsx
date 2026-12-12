@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Mic, RotateCcw, Send, Sparkles, Square, Volume2 } from 'lucide-react';
+import { Loader2, Mic, RotateCcw, Send, Sparkles, Square, Volume2 } from 'lucide-react';
 import type { AgentClientAction, Lesson, SubjectId, VoiceActorName } from '../types/curriculum';
+import { fetchSpeakAudioStream } from '../utils/audioStreamClient';
 import {
   getTeacherPersona,
   isArabicDominantText,
@@ -52,7 +53,11 @@ export const TutorPanel: React.FC<TutorPanelProps> = ({
   // TTS playback state for text replies
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [loadingTtsId, setLoadingTtsId] = useState<string | null>(null);
+  const [loadingTtsPercent, setLoadingTtsPercent] = useState<number>(0);
+  const [loadingTtsStatus, setLoadingTtsStatus] = useState<string>('Sedang menyediakan suara...');
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const speakAbortRef = useRef<AbortController | null>(null);
+  const speakTokenRef = useRef(0);
 
   useEffect(() => {
     setMode(initialMode);
@@ -63,15 +68,26 @@ export const TutorPanel: React.FC<TutorPanelProps> = ({
     setInput('');
     setError(null);
     setLastFailedQuestion(null);
+    speakTokenRef.current += 1;
+    if (speakAbortRef.current) {
+      speakAbortRef.current.abort();
+      speakAbortRef.current = null;
+    }
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
     }
+    setLoadingTtsId(null);
     setSpeakingMsgId(null);
   }, [lesson.id, subjectId]);
 
   useEffect(() => {
     return () => {
+      speakTokenRef.current += 1;
+      if (speakAbortRef.current) {
+        speakAbortRef.current.abort();
+        speakAbortRef.current = null;
+      }
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current = null;
@@ -80,10 +96,16 @@ export const TutorPanel: React.FC<TutorPanelProps> = ({
   }, []);
 
   const stopTtsAudio = () => {
+    speakTokenRef.current += 1;
+    if (speakAbortRef.current) {
+      speakAbortRef.current.abort();
+      speakAbortRef.current = null;
+    }
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
     }
+    setLoadingTtsId(null);
     setSpeakingMsgId(null);
   };
 
@@ -97,44 +119,62 @@ export const TutorPanel: React.FC<TutorPanelProps> = ({
       return;
     }
 
-    if (speakingMsgId === msg.id) {
+    if (speakingMsgId === msg.id || loadingTtsId === msg.id) {
       stopTtsAudio();
       return;
     }
     stopTtsAudio();
+
+    const activeToken = speakTokenRef.current;
+    const controller = new AbortController();
+    speakAbortRef.current = controller;
+
     setLoadingTtsId(msg.id);
+    setLoadingTtsPercent(5);
+    setLoadingTtsStatus('Sedang menyemak simpanan audio...');
     setError(null);
 
     try {
-      const res = await fetch('/api/tutor/speak', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: msg.content,
-          voice: selectedVoice,
-        }),
+      const data = await fetchSpeakAudioStream({
+        text: msg.content,
+        voice: selectedVoice,
+        splitSentences: false,
+        signal: controller.signal,
+        isCancelled: () => speakTokenRef.current !== activeToken,
+        onProgress: (pct, statusLabel) => {
+          if (speakTokenRef.current !== activeToken) return;
+          setLoadingTtsPercent(pct);
+          setLoadingTtsStatus(statusLabel);
+        },
       });
-      const data = (await res.json()) as {
-        audioWavBase64?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.audioWavBase64) {
-        throw new Error(data.error || 'Gagal menjana suara bacaan.');
-      }
+
+      if (speakTokenRef.current !== activeToken) return;
 
       const audio = new Audio(`data:audio/wav;base64,${data.audioWavBase64}`);
       audioRef.current = audio;
+      setLoadingTtsId(null);
       setSpeakingMsgId(msg.id);
       audio.onended = () => {
-        setSpeakingMsgId(null);
-        audioRef.current = null;
+        if (speakTokenRef.current === activeToken) {
+          setSpeakingMsgId(null);
+          audioRef.current = null;
+        }
       };
       audio.onerror = () => {
-        setSpeakingMsgId(null);
-        audioRef.current = null;
+        if (speakTokenRef.current === activeToken) {
+          setSpeakingMsgId(null);
+          audioRef.current = null;
+        }
       };
       await audio.play();
     } catch (err: unknown) {
+      if (
+        (err instanceof DOMException && err.name === 'AbortError') ||
+        (err instanceof Error && err.message === 'SESSION_ABORTED')
+      ) {
+        return;
+      }
+      if (speakTokenRef.current !== activeToken) return;
       setError(
         err instanceof Error
           ? err.message
@@ -142,7 +182,9 @@ export const TutorPanel: React.FC<TutorPanelProps> = ({
       );
       setSpeakingMsgId(null);
     } finally {
-      setLoadingTtsId(null);
+      if (speakTokenRef.current === activeToken) {
+        setLoadingTtsId(null);
+      }
     }
   };
 
@@ -371,6 +413,16 @@ export const TutorPanel: React.FC<TutorPanelProps> = ({
                 <p className="mt-1.5 text-sm leading-relaxed text-[#625B4F]">
                   {subjectId === 'nahu'
                     ? 'Tanyakan kaedah nahu, maksud bait Alfiyah Ibnu Malik, dan analisis I\'rab, atau tukar ke tab '
+                    : subjectId === 'tauhid'
+                    ? 'Tanyakan huraian akidah Ahl al-Sunnah, perbezaan aliran firaq, dan dalil al-Quran atau hadis, atau tukar ke tab '
+                    : subjectId === 'tafsir-ilmi'
+                    ? 'Tanyakan maksud mufradat ayat, sabab nuzul, tafsiran ayat kauniyyah, dan fakta I\'jaz \'Ilmi, atau tukar ke tab '
+                    : subjectId === 'tafsir-nasafi'
+                    ? 'Tanyakan maksud mufradat surah Juzuk \'Amma, Asrar Balaghiyyah, sabab nuzul, dan pengajaran Imam al-Nasafi, atau tukar ke tab '
+                    : subjectId === 'sirah'
+                    ? 'Tanyakan peristiwa ghazawat, isi Khutbah Wada\', akhlak Rasulullah SAW, dan kisah ketokohan 7 sahabat agung, atau tukar ke tab '
+                    : subjectId === 'feqah'
+                    ? 'Tanyakan hukum zakat, syarat sah nikah, hak wali dan mahar, talak, khulu\', dan rujuk mengikut mazhab Syafi\'i, atau tukar ke tab '
                     : 'Tanyakan maksud istilah Arab, huraian dalil al-Quran dan hadis, atau tukar ke tab '}
                   <strong className="text-[#14532D]">Suara Langsung</strong> untuk berbual secara lisan dengan {persona.name}.
                 </p>
@@ -401,26 +453,46 @@ export const TutorPanel: React.FC<TutorPanelProps> = ({
                         {msg.role === 'assistant' && (
                           <button
                             type="button"
-                            disabled={isLoadingAudio}
                             onClick={() => void handleSpeakMessage(msg)}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#14532D] hover:underline disabled:opacity-50 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#14532D] hover:underline cursor-pointer tabular-nums"
                           >
                             {isPlaying ? (
                               <>
                                 <Square className="h-3 w-3" aria-hidden="true" />
-                                <span>Henti</span>
+                                <span>Sedang membaca · Henti</span>
+                              </>
+                            ) : isLoadingAudio ? (
+                              <>
+                                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                                <span>
+                                  {loadingTtsStatus} {loadingTtsPercent}%
+                                </span>
                               </>
                             ) : (
                               <>
                                 <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>
-                                  {isLoadingAudio ? 'Menjana suara...' : 'Dengar'}
-                                </span>
+                                <span>Dengar</span>
                               </>
                             )}
                           </button>
                         )}
                       </div>
+                      {isLoadingAudio && (
+                        <div className="mb-2.5 rounded-lg border border-[#E5DEC9] bg-[#FBF8F1] px-2.5 py-1.5 space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#14532D]">
+                            <span className="truncate">{loadingTtsStatus}</span>
+                            <span className="tabular-nums font-semibold shrink-0">
+                              {loadingTtsPercent}%
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-[#E5DEC9] overflow-hidden">
+                            <div
+                              className="h-full bg-[#14532D] transition-[width] duration-200"
+                              style={{ width: `${loadingTtsPercent}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
                       <div className="space-y-2">{msg.content}</div>
                     </div>
                   </div>

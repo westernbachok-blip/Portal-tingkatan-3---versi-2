@@ -45,6 +45,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const isInteractiveBook = selectedSubject.available;
   const subjectId = normalizeSubjectId(selectedSubject.id);
   const isNahu = subjectId === 'nahu' && isInteractiveBook;
+  const isTauhid = subjectId === 'tauhid' && isInteractiveBook;
+  const isTafsirIlmi = subjectId === 'tafsir-ilmi' && isInteractiveBook;
+  const isTafsirNasafi = subjectId === 'tafsir-nasafi' && isInteractiveBook;
+  const isSirah = subjectId === 'sirah' && isInteractiveBook;
+  const isFeqah = subjectId === 'feqah' && isInteractiveBook;
 
   const bookMetadata = getBookMetadata(subjectId);
   const subjectLessons = getLessonsForSubject(subjectId);
@@ -109,6 +114,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {isInteractiveBook
                 ? isNahu
                   ? `Kitab teks rasmi sukatan Yayasan Islam Kelantan karya ${bookMetadata.authorMalay} dalam format aplikasi dwibahasa Arab & Bahasa Melayu bersama bimbingan ${teacherName}.`
+                  : isTauhid
+                  ? `Kitab teks rasmi sukatan Maahad Azhari & Yayasan Islam Kelantan karya ${bookMetadata.authorMalay} dalam format aplikasi dwibahasa Arab & Bahasa Melayu bersama bimbingan ${teacherName}.`
+                  : isTafsirIlmi
+                  ? `Kitab teks rasmi Maahad Tahfiz al-Quran Aliran Sains (YIK) dalam format aplikasi dwibahasa Arab & Bahasa Melayu berserta huraian I'jaz 'Ilmi dan bimbingan ${teacherName}.`
+                  : isTafsirNasafi
+                  ? `Kitab teks rasmi sukatan Tingkatan 3 YIK & Al-Azhar dalam format aplikasi dwibahasa Arab & Bahasa Melayu berserta Asrar Balaghiyyah dan bimbingan ${teacherName}.`
+                  : isSirah
+                  ? `Kitab teks rasmi sukatan Maahad Azhari & Yayasan Islam Kelantan karya ${bookMetadata.authorMalay} dalam format aplikasi dwibahasa Arab & Bahasa Melayu bersama bimbingan ${teacherName}.`
+                  : isFeqah
+                  ? `Kitab teks rasmi Fiqh Mazhab Syafi'i sukatan Maahad Azhari & Yayasan Islam Kelantan dalam format aplikasi dwibahasa Arab & Bahasa Melayu bersama bimbingan ${teacherName}.`
                   : `Kitab teks rasmi sukatan Yayasan Islam Kelantan dalam format aplikasi dwibahasa Arab dan Bahasa Melayu bersama bimbingan ${teacherName}.`
                 : `${selectedSubject.subtitle}. Modul digital interaktif untuk kitab ini sedang disusun dalam Portal Tingkatan 3 Yayasan Islam Kelantan.`}
             </p>
@@ -116,7 +131,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           {/* Uniform Postcard-Size Cover Artwork */}
           <div className="mt-6 w-full max-w-[360px] aspect-[3/2] overflow-hidden rounded-xl border border-[#E5DEC9] bg-[#F4EFE4] shadow-xs">
-            {isInteractiveBook && !heroImgError ? (
+            {isInteractiveBook && Boolean(bookMetadata.subjectIllustration) && !heroImgError ? (
               <img
                 src={bookMetadata.subjectIllustration}
                 alt={`Kulit hadapan manuskrip ${selectedSubject.bookTitleMalay}`}
@@ -159,6 +174,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <span>
                     {isNahu
                       ? `Kandungan ${NAHU_TOC_CHAPTERS.length} Bab`
+                      : isTafsirNasafi || isSirah || isFeqah
+                      ? `Kandungan ${subjectLessons.length} Pelajaran`
+                      : isTafsirIlmi
+                      ? `Kandungan ${subjectLessons.length} Topik`
                       : `Kandungan ${subjectLessons.length} Bab`}
                   </span>
                 </button>
@@ -206,14 +225,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 >
                   Muqaddimah Kitab
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenPdfModal(isNahu ? 4 : undefined)}
-                  className="inline-flex items-center gap-1 font-medium text-[#625B4F] hover:text-[#14532D] cursor-pointer"
-                >
-                  <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Kitab PDF Asal</span>
-                </button>
+                {Boolean(bookMetadata.pdfPath) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenPdfModal(
+                        isNahu
+                          ? 4
+                          : isTafsirIlmi || isTafsirNasafi || isSirah || isFeqah
+                          ? 0
+                          : undefined
+                      )
+                    }
+                    className="inline-flex items-center gap-1 font-medium text-[#625B4F] hover:text-[#14532D] cursor-pointer"
+                  >
+                    <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Kitab PDF Asal</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -239,7 +268,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </span>
             </p>
             <p className="mt-1 text-xs text-[#625B4F]">
-              {isNahu ? 'Unit 1 Interaktif · 10 Bab Fihris' : '10 Mahmudah · 5 Mazmumah'}
+              {isNahu
+                ? `${subjectLessons.length} Bab Interaktif · ${NAHU_TOC_CHAPTERS.length} Bab Fihris`
+                : isTauhid
+                ? '7 Bab Interaktif · Akidah & Firaq'
+                : isTafsirIlmi
+                ? "10 Topik · Ayat Kauniyyah & I'jaz"
+                : isTafsirNasafi
+                ? "1 Pengantar · 37 Surah Juzuk 'Amma"
+                : isSirah
+                ? '10 Sirah/Akhlak · 7 Sahabat'
+                : isFeqah
+                ? '4 Kitab Zakat · 7 Kitab Nikah'
+                : '10 Mahmudah · 5 Mazmumah'}
             </p>
           </button>
 
@@ -256,7 +297,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </span>
             </p>
             <p className="mt-1 text-xs text-[#625B4F]">
-              {isNahu ? 'Soalan & Tatbiqat Nahu' : "Soalan Namazij al-As'ilah"}
+              {isNahu
+                ? 'Soalan & Tatbiqat Nahu'
+                : isTauhid
+                ? 'Soalan Kitab & Exam al-Azhar'
+                : isTafsirIlmi
+                ? "Soalan Al-As'ilah (Topik 1–10)"
+                : isTafsirNasafi
+                ? "Soalan Al-As'ilah (Pelajaran 1–38)"
+                : isSirah
+                ? 'Soalan Rasmi Kitab (m.s. 73–79)'
+                : isFeqah
+                ? "Soalan Fiqh Syafi'i (m.s. 1–56)"
+                : "Soalan Namazij al-As'ilah"}
             </p>
           </button>
 
@@ -273,7 +326,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </span>
             </p>
             <p className="mt-1 text-xs text-[#625B4F]">
-              {isNahu ? 'Istilah Nahu & Bait Alfiyah' : 'Istilah & Dalil Teras'}
+              {isNahu
+                ? 'Istilah Nahu & Bait Alfiyah'
+                : isTauhid
+                ? 'Istilah Akidah & Dalil'
+                : isTafsirIlmi
+                ? "Mufradat & Fakta I'jaz 'Ilmi"
+                : isTafsirNasafi
+                ? 'Mufradat & Asrar Balaghiyyah'
+                : isSirah
+                ? 'Fakta Ghazawat & Sahabat'
+                : isFeqah
+                ? 'Hukum Zakat, Nikah & Talak'
+                : 'Istilah & Dalil Teras'}
             </p>
           </button>
 

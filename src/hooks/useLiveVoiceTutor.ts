@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AgentClientAction, SubjectId, VoiceActorName } from '../types/curriculum';
 import { base64Pcm16ToFloat32, float32ToPcm16Base64 } from '../utils/audioPcm';
+import { fetchSpeakAudioStream } from '../utils/audioStreamClient';
 import { getTeacherPersona } from '../utils/teacherPersona';
 
 export type { VoiceActorName };
@@ -81,6 +82,8 @@ export function useLiveVoiceTutor({
   const [muted, setMuted] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isGeneratingVoice, setIsGeneratingVoice] = useState(false);
+  const [voiceProgressStatus, setVoiceProgressStatus] = useState<string | null>(null);
+  const [voiceProgressPercent, setVoiceProgressPercent] = useState<number | null>(null);
   const [fallbackMode, setFallbackMode] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -133,6 +136,27 @@ export function useLiveVoiceTutor({
   useEffect(() => {
     selectedVoiceRef.current = selectedVoice;
   }, [selectedVoice]);
+
+  useEffect(() => {
+    if (
+      statusRef.current === 'live' &&
+      !fallbackModeRef.current &&
+      wsRef.current &&
+      wsRef.current.readyState === WebSocket.OPEN
+    ) {
+      try {
+        wsRef.current.send(
+          JSON.stringify({
+            subjectId,
+            lessonId,
+            pageContext,
+          })
+        );
+      } catch {
+        // Ignore transient WS send error
+      }
+    }
+  }, [subjectId, lessonId, pageContext]);
 
   useEffect(() => {
     isMutedRef.current = muted;
@@ -277,6 +301,8 @@ export function useLiveVoiceTutor({
     fallbackModeRef.current = false;
     setFallbackMode(false);
     setIsGeneratingVoice(false);
+    setVoiceProgressStatus(null);
+    setVoiceProgressPercent(null);
     setStatus('idle');
     setMicActive(false);
     setMuted(false);
@@ -400,6 +426,8 @@ export function useLiveVoiceTutor({
 
       setError(null);
       setIsGeneratingVoice(true);
+      setVoiceProgressStatus('Sedang menjana jawapan guru...');
+      setVoiceProgressPercent(10);
 
       try {
         const currentPersona = getTeacherPersona(selectedVoiceRef.current);
@@ -448,39 +476,39 @@ export function useLiveVoiceTutor({
         }
 
         appendTranscript('assistant', explainData.answer, true);
+        setVoiceProgressStatus('Sedang menjana audio suara...');
+        setVoiceProgressPercent(22);
 
-        const speakRes = await fetch('/api/tutor/speak', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        const speakData = await fetchSpeakAudioStream({
+          text: explainData.answer,
+          voice: selectedVoiceRef.current,
+          splitSentences: false,
           signal: controller.signal,
-          body: JSON.stringify({
-            text: explainData.answer,
-            voice: selectedVoiceRef.current,
-            splitSentences: false,
-          }),
+          isCancelled: () => sessionTokenRef.current !== activeToken,
+          onProgress: (pct, statusLabel) => {
+            if (sessionTokenRef.current !== activeToken) return;
+            const mappedPct = Math.min(99, Math.max(22, Math.round(22 + pct * 0.77)));
+            setVoiceProgressPercent(mappedPct);
+            setVoiceProgressStatus(statusLabel);
+          },
         });
 
-        const speakData = (await speakRes.json()) as {
-          audioWavBase64?: string;
-          error?: string;
-        };
-
-        if (!speakRes.ok || !speakData.audioWavBase64) {
-          throw new Error(
-            speakData.error ||
-              `Tidak dapat menjana fail audio suara ${currentPersona.name}.`
-          );
-        }
-
         if (sessionTokenRef.current !== activeToken) return;
+        setVoiceProgressPercent(100);
+        setVoiceProgressStatus('Audio sedia dimainkan');
         setIsGeneratingVoice(false);
         await playGeneratedWav(speakData.audioWavBase64, activeToken);
       } catch (err: unknown) {
-        if (err instanceof DOMException && err.name === 'AbortError') {
+        if (
+          (err instanceof DOMException && err.name === 'AbortError') ||
+          (err instanceof Error && err.message === 'SESSION_ABORTED')
+        ) {
           return;
         }
         if (sessionTokenRef.current !== activeToken) return;
         setIsGeneratingVoice(false);
+        setVoiceProgressStatus(null);
+        setVoiceProgressPercent(null);
         setError(
           err instanceof Error
             ? err.message
@@ -672,6 +700,8 @@ export function useLiveVoiceTutor({
 
       setFallbackMode(false);
       setIsGeneratingVoice(false);
+      setVoiceProgressStatus(null);
+      setVoiceProgressPercent(null);
       setError(null);
       setPermissionBlocked(false);
       setStatus('connecting');
@@ -935,6 +965,8 @@ export function useLiveVoiceTutor({
     muted,
     isSpeaking,
     isGeneratingVoice,
+    voiceProgressStatus,
+    voiceProgressPercent,
     fallbackMode,
     micLevel,
     error,

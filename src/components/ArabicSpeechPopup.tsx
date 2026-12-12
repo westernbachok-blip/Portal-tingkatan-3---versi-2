@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import {
   BookOpen,
   CheckCircle2,
+  ExternalLink,
   Loader2,
   RotateCcw,
   SkipForward,
@@ -9,7 +10,10 @@ import {
   X,
 } from 'lucide-react';
 import type { ArabicPopupState } from '../types/curriculum';
-import type { TeacherPersona } from '../utils/teacherPersona';
+import {
+  isArabicDominantText,
+  type TeacherPersona,
+} from '../utils/teacherPersona';
 import { KaraokeText } from './TashkeelColoredText';
 
 interface ArabicSpeechPopupProps {
@@ -103,11 +107,15 @@ export const ArabicSpeechPopup: React.FC<ArabicSpeechPopupProps> = ({
       ? 'Menjana & memuat turun audio...'
       : 'Audio sedia');
 
+  const isArabicSentence =
+    Boolean(popupState.reciterName) ||
+    isArabicDominantText(popupState.sentenceText);
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Paparan Bacaan Arab"
+      aria-label={isArabicSentence ? 'Paparan Bacaan Arab' : 'Paparan Bacaan'}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-[6px] p-4 sm:p-8"
     >
       <div className="w-full max-w-4xl max-h-[88vh] flex flex-col rounded-[28px] border border-black/10 bg-white shadow-[0_24px_64px_-12px_rgba(0,0,0,0.22)] overflow-hidden">
@@ -158,7 +166,9 @@ export const ArabicSpeechPopup: React.FC<ArabicSpeechPopupProps> = ({
               {popupState.isLoadingAudio ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  <span>Menyediakan suara {displayPercent}%</span>
+                  <span className="max-w-[230px] truncate">
+                    {statusLabel} {displayPercent}%
+                  </span>
                 </>
               ) : popupState.isPausingAfterLastWord ? (
                 <span>
@@ -183,22 +193,46 @@ export const ArabicSpeechPopup: React.FC<ArabicSpeechPopupProps> = ({
           </div>
         </div>
 
-        {/* Clean Spacious 300% Arabic Reading Canvas with Color-Coded Tashkeel */}
+        {/* Live Progress Track during Generation & Download */}
+        {popupState.isLoadingAudio && (
+          <div className="shrink-0 bg-blue-50/70 border-b border-blue-100">
+            <div className="h-1.5 w-full bg-blue-100 overflow-hidden">
+              <div
+                className="h-full bg-[#1D4ED8] transition-[width] duration-200 ease-out"
+                style={{ width: `${displayPercent}%` }}
+              />
+            </div>
+            <div className="px-6 py-1.5 flex items-center justify-between gap-2 text-xs text-[#1E40AF]">
+              <span className="font-medium truncate">{statusLabel}</span>
+              <span className="font-semibold tabular-nums shrink-0">{displayPercent}%</span>
+            </div>
+          </div>
+        )}
+
+        {/* Clean Spacious Reading Canvas: RTL Arabic with Color-Coded Tashkeel OR LTR Malay/Roman */}
         <div
           ref={scrollContainerRef}
           className="flex-1 overflow-y-auto px-6 py-12 sm:px-12 sm:py-20 bg-white flex flex-col min-h-[260px]"
         >
           <p
-            dir="rtl"
-            lang="ar"
-            className="my-auto font-arabic text-center text-[#000000] leading-[2.2] w-full break-words"
-            style={{ fontSize: 'clamp(2.25rem, 5vw, 4rem)' }}
+            dir={isArabicSentence ? 'rtl' : 'ltr'}
+            lang={isArabicSentence ? 'ar' : 'ms'}
+            className={
+              isArabicSentence
+                ? 'my-auto font-arabic text-center text-[#000000] leading-[2.2] w-full break-words'
+                : 'my-auto font-serif text-center text-[#1F1D1A] leading-[1.85] w-full break-words'
+            }
+            style={{
+              fontSize: isArabicSentence
+                ? 'clamp(2.25rem, 5vw, 4rem)'
+                : 'clamp(1.65rem, 3.6vw, 2.75rem)',
+            }}
           >
             <KaraokeText
               text={popupState.sentenceText}
-              isArabic
-              showHarakat
-              colorTashkeel
+              isArabic={isArabicSentence}
+              showHarakat={isArabicSentence}
+              colorTashkeel={isArabicSentence}
               activeWordIdx={popupState.activeWordIdx}
               highlightVariant="popup"
             />
@@ -206,7 +240,24 @@ export const ArabicSpeechPopup: React.FC<ArabicSpeechPopupProps> = ({
         </div>
 
         {/* Clean iPad-style Action Bar */}
-        <div className="px-6 py-4 border-t border-neutral-200/80 bg-neutral-50/70 flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+        <div className="px-6 py-4 border-t border-neutral-200/80 bg-neutral-50/70 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+          <div>
+            {popupState.onlineMp3Url && (
+              <a
+                href={popupState.onlineMp3Url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#14532D]/30 bg-[#F0FDF4] px-3.5 py-1.5 text-xs font-semibold text-[#14532D] hover:bg-[#DCFCE7] transition-colors"
+              >
+                <span>
+                  MP3 Dalam Talian
+                  {popupState.quranVerseKey ? ` (${popupState.quranVerseKey})` : ''}
+                </span>
+                <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+              </a>
+            )}
+          </div>
+
           {/* Status + % box directly left of Ulang Ayat, followed by action buttons */}
           <div className="flex flex-wrap items-center justify-end gap-2.5">
             <div

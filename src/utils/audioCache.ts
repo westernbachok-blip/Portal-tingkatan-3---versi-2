@@ -32,7 +32,20 @@ function buildAudioKey(
   lang: LessonReadLang = 'ms',
   subjectId: SubjectId = 'akhlak'
 ): string {
-  const prefix = subjectId === 'nahu' ? 'nahu-lesson' : 'lesson';
+  const prefix =
+    subjectId === 'nahu'
+      ? 'nahu-lesson'
+      : subjectId === 'tauhid'
+      ? 'tauhid-lesson'
+      : subjectId === 'tafsir-ilmi'
+      ? 'tafsir-ilmi-lesson'
+      : subjectId === 'tafsir-nasafi'
+      ? 'tafsir-nasafi-lesson'
+      : subjectId === 'sirah'
+      ? 'sirah-lesson'
+      : subjectId === 'feqah'
+      ? 'feqah-lesson'
+      : 'lesson';
   return `${prefix}-${lessonId}-${lang}-${voice}`;
 }
 

@@ -87,7 +87,17 @@ export const QuizAndCardsView: React.FC<QuizAndCardsViewProps> = ({
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#625B4F]">
             {subjectId === 'nahu'
-              ? 'Hafal istilah nahu dan bait Alfiyah menggunakan kad imbas dwibahasa, kemudian uji penguasaan melalui kuiz Unit 1 (Bab 01–02).'
+              ? `Hafal istilah nahu dan bait Alfiyah menggunakan kad imbas dwibahasa, kemudian uji penguasaan melalui kuiz Bab 01–${String(lessons.length).padStart(2, '0')}.`
+              : subjectId === 'tauhid'
+              ? `Hafal istilah tauhid, aliran firaq dan dalil akidah menggunakan kad imbas dwibahasa, kemudian uji penguasaan melalui kuiz Bab 01–${String(lessons.length).padStart(2, '0')}.`
+              : subjectId === 'tafsir-ilmi'
+              ? `Hafal mufradat al-Quran, fakta sains I'jaz 'Ilmi dan ayat kauniyyah menggunakan kad imbas dwibahasa, kemudian uji penguasaan melalui kuiz Topik 01–${String(lessons.length).padStart(2, '0')}.`
+              : subjectId === 'tafsir-nasafi'
+              ? `Hafal mufradat al-Quran, asrar balaghiyyah, dan pengajaran surah Juzuk 'Amma menggunakan kad imbas dwibahasa, kemudian uji penguasaan melalui kuiz Pelajaran 01–${String(lessons.length).padStart(2, '0')}.`
+              : subjectId === 'sirah'
+              ? `Hafal peristiwa ghazawat, khutbah Wada', sifat kepimpinan Nabi SAW, dan ketokohan 7 sahabat agung menggunakan kad imbas dwibahasa, kemudian uji penguasaan melalui kuiz Pelajaran 01–${String(lessons.length).padStart(2, '0')}.`
+              : subjectId === 'feqah'
+              ? `Hafal istilah fiqh al-Syafi'i, syarat sah zakat, hukum nikah, talak, rujuk dan iddah menggunakan kad imbas dwibahasa, kemudian uji penguasaan melalui kuiz Pelajaran 01–${String(lessons.length).padStart(2, '0')}.`
               : 'Hafal istilah Arab dan dalil teras menggunakan kad imbas dwibahasa, kemudian uji penguasaan melalui kuiz bab demi bab atau simulasi 15 bab.'}
           </p>
         </div>

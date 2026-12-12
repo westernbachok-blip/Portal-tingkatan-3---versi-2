@@ -49,6 +49,7 @@ import {
 import { BookplateVisual } from './BookplateVisual';
 import { ExerciseCard } from './ExerciseCard';
 import { FlashcardsAndQuizModule } from './FlashcardsAndQuizModule';
+import { QuranMp3Links } from './QuranMp3Links';
 import { KaraokeText } from './TashkeelColoredText';
 import { TutorPanel } from './TutorPanel';
 
@@ -101,6 +102,46 @@ const NAHU_MODULE_TABS: Array<{ id: LessonModuleTab; label: string }> = [
   { id: 'tutor', label: '5. Tutor & Suara' },
 ];
 
+const TAUHID_MODULE_TABS: Array<{ id: LessonModuleTab; label: string }> = [
+  { id: 'teks', label: '1. Teks & Huraian' },
+  { id: 'dalil', label: '2. Dalil & Syarah' },
+  { id: 'latihan', label: '3. Latihan & Exam' },
+  { id: 'kuiz', label: '4. Kad & Kuiz' },
+  { id: 'tutor', label: '5. Tutor & Suara' },
+];
+
+const TAFSIR_ILMI_MODULE_TABS: Array<{ id: LessonModuleTab; label: string }> = [
+  { id: 'teks', label: '1. Teks & Mufradat' },
+  { id: 'dalil', label: "2. Dalil & I'jaz" },
+  { id: 'latihan', label: '3. Latihan Kitab' },
+  { id: 'kuiz', label: '4. Kad & Kuiz' },
+  { id: 'tutor', label: '5. Tutor & Suara' },
+];
+
+const TAFSIR_NASAFI_MODULE_TABS: Array<{ id: LessonModuleTab; label: string }> = [
+  { id: 'teks', label: '1. Teks & Mufradat' },
+  { id: 'dalil', label: '2. Ayat & Asrar' },
+  { id: 'latihan', label: '3. Latihan Kitab' },
+  { id: 'kuiz', label: '4. Kad & Kuiz' },
+  { id: 'tutor', label: '5. Tutor & Suara' },
+];
+
+const SIRAH_MODULE_TABS: Array<{ id: LessonModuleTab; label: string }> = [
+  { id: 'teks', label: '1. Teks & Peristiwa' },
+  { id: 'dalil', label: '2. Dalil & Ibrah' },
+  { id: 'latihan', label: '3. Latihan Kitab' },
+  { id: 'kuiz', label: '4. Kad & Kuiz' },
+  { id: 'tutor', label: '5. Tutor & Suara' },
+];
+
+const FEQAH_MODULE_TABS: Array<{ id: LessonModuleTab; label: string }> = [
+  { id: 'teks', label: '1. Teks & Hukum' },
+  { id: 'dalil', label: '2. Dalil & Hujah' },
+  { id: 'latihan', label: '3. Latihan Kitab' },
+  { id: 'kuiz', label: '4. Kad & Kuiz' },
+  { id: 'tutor', label: '5. Tutor & Suara' },
+];
+
 export const LessonWorkspaceView: React.FC<LessonWorkspaceViewProps> = ({
   subjectId = 'akhlak',
   lessonId,
@@ -129,18 +170,34 @@ export const LessonWorkspaceView: React.FC<LessonWorkspaceViewProps> = ({
 }) => {
   const [railOpen, setRailOpen] = useState(true);
   const [railHoverOpen, setRailHoverOpen] = useState(false);
-  const [controlsOpen, setControlsOpen] = useState(true);
-  const [controlsHoverOpen, setControlsHoverOpen] = useState(false);
+  const [controlsOpen, setControlsOpen] = useState(false);
   const [noteFeedback, setNoteFeedback] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() =>
     isModuleAudioEnabled()
   );
   const [revealedCount, setRevealedCount] = useState<number>(0);
-  const [justArrivedIdx, setJustArrivedIdx] = useState<number | null>(null);
+  const [burstingIndices, setBurstingIndices] = useState<number[]>([]);
   const [revealSeed, setRevealSeed] = useState<number>(0);
 
   const isNahu = subjectId === 'nahu';
-  const moduleTabs = isNahu ? NAHU_MODULE_TABS : AKHLAK_MODULE_TABS;
+  const isTauhid = subjectId === 'tauhid';
+  const isTafsirIlmi = subjectId === 'tafsir-ilmi';
+  const isTafsirNasafi = subjectId === 'tafsir-nasafi';
+  const isSirah = subjectId === 'sirah';
+  const isFeqah = subjectId === 'feqah';
+  const moduleTabs = isNahu
+    ? NAHU_MODULE_TABS
+    : isTauhid
+    ? TAUHID_MODULE_TABS
+    : isTafsirIlmi
+    ? TAFSIR_ILMI_MODULE_TABS
+    : isTafsirNasafi
+    ? TAFSIR_NASAFI_MODULE_TABS
+    : isSirah
+    ? SIRAH_MODULE_TABS
+    : isFeqah
+    ? FEQAH_MODULE_TABS
+    : AKHLAK_MODULE_TABS;
   const bookMeta = useMemo(() => getBookMetadata(subjectId), [subjectId]);
   const subjectLessons = useMemo(
     () => getLessonsForSubject(subjectId),
@@ -252,26 +309,29 @@ export const LessonWorkspaceView: React.FC<LessonWorkspaceViewProps> = ({
     setNoteFeedback(false);
   }, [lesson.id, existingBookmark?.note]);
 
-  // Sequential one-by-one reveal for the 5 module tabs with visual + audio chime
+  // Sequential one-by-one reveal for the 5 module tabs with firecracker visual + audio burst
   useEffect(() => {
     setRevealedCount(0);
-    setJustArrivedIdx(null);
+    setBurstingIndices([]);
 
     const timers: number[] = [];
+    const stepMs = 240;
+    const burstDurationMs = 720;
+
     moduleTabs.forEach((_, idx) => {
-      const delayMs = 70 + idx * 180;
-      const timerId = window.setTimeout(() => {
+      const delayMs = 80 + idx * stepMs;
+      const startId = window.setTimeout(() => {
         setRevealedCount(idx + 1);
-        setJustArrivedIdx(idx);
+        setBurstingIndices((prev) => (prev.includes(idx) ? prev : [...prev, idx]));
         playModuleStepChime(idx);
       }, delayMs);
-      timers.push(timerId);
-    });
+      timers.push(startId);
 
-    const settleId = window.setTimeout(() => {
-      setJustArrivedIdx(null);
-    }, 70 + moduleTabs.length * 180 + 260);
-    timers.push(settleId);
+      const endId = window.setTimeout(() => {
+        setBurstingIndices((prev) => prev.filter((item) => item !== idx));
+      }, delayMs + burstDurationMs);
+      timers.push(endId);
+    });
 
     return () => {
       timers.forEach((id) => window.clearTimeout(id));
@@ -505,8 +565,22 @@ export const LessonWorkspaceView: React.FC<LessonWorkspaceViewProps> = ({
     <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       {/* Top Breadcrumb & Rail Toggle */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs text-[#625B4F]">
-          <span>{bookMeta.malaySeriesTitle}</span>
+        <div className="flex flex-wrap items-center gap-2 text-lg leading-snug text-[#625B4F]">
+          <span>
+            {isNahu
+              ? 'Kitab Nahu'
+              : isTauhid
+              ? 'Kitab Tauhid'
+              : isTafsirIlmi
+              ? 'Kitab Tafsir Ilmi'
+              : isTafsirNasafi
+              ? 'Kitab Tafsir Nasafi'
+              : isSirah
+              ? 'Kitab Sirah'
+              : isFeqah
+              ? 'Kitab Feqah'
+              : 'Kitab Akhlak'}
+          </span>
           <span aria-hidden="true">/</span>
           <span className="font-semibold text-[#1F1D1A]">
             Pelajaran {lesson.numberLabel}: {lesson.malayTitle}
@@ -514,44 +588,25 @@ export const LessonWorkspaceView: React.FC<LessonWorkspaceViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div
-            className="relative"
-            onMouseEnter={() => {
-              if (!controlsOpen) setControlsHoverOpen(true);
-            }}
-            onMouseLeave={() => setControlsHoverOpen(false)}
+          <button
+            type="button"
+            onClick={() => setControlsOpen((prev) => !prev)}
+            aria-pressed={controlsOpen}
+            aria-expanded={controlsOpen}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5DEC9] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#1F1D1A] hover:bg-[#F4EFE4] transition-colors cursor-pointer"
           >
-            <button
-              type="button"
-              onClick={() => {
-                setControlsOpen((prev) => !prev);
-                setControlsHoverOpen(false);
-              }}
-              aria-pressed={!controlsOpen}
-              aria-expanded={!controlsOpen ? controlsHoverOpen : undefined}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5DEC9] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#1F1D1A] hover:bg-[#F4EFE4] transition-colors cursor-pointer"
-            >
-              {controlsOpen ? (
-                <>
-                  <PanelRightClose className="h-3.5 w-3.5 text-[#625B4F]" aria-hidden="true" />
-                  <span>Sembunyi Kawalan Bacaan</span>
-                </>
-              ) : (
-                <>
-                  <PanelRightOpen className="h-3.5 w-3.5 text-[#14532D]" aria-hidden="true" />
-                  <span>Tunjuk Kawalan Bacaan</span>
-                </>
-              )}
-            </button>
-
-            {!controlsOpen && controlsHoverOpen && (
-              <div className="absolute right-0 top-full pt-2 z-30 w-80 max-w-[calc(100vw-2rem)]">
-                <div className="rounded-2xl shadow-xl ring-1 ring-black/5 overflow-hidden">
-                  {renderReadingControlsCard()}
-                </div>
-              </div>
+            {controlsOpen ? (
+              <>
+                <PanelRightClose className="h-3.5 w-3.5 text-[#625B4F]" aria-hidden="true" />
+                <span>Sembunyi Kawalan Bacaan</span>
+              </>
+            ) : (
+              <>
+                <PanelRightOpen className="h-3.5 w-3.5 text-[#14532D]" aria-hidden="true" />
+                <span>Tunjuk Kawalan Bacaan</span>
+              </>
             )}
-          </div>
+          </button>
 
           <div
             className="relative hidden lg:block"
@@ -634,14 +689,55 @@ export const LessonWorkspaceView: React.FC<LessonWorkspaceViewProps> = ({
                     ? 'Sifat Mahmudah'
                     : lesson.category === 'mazmumah'
                     ? 'Sifat Mazmumah'
-                    : "Unit 1 · Muqaddimat al-Nahwi"}
+                    : lesson.category === 'manhaj_sejarah_tauhid'
+                    ? 'Unit 1 · Manhaj & Sejarah Kalam'
+                    : lesson.category === 'mabadi_marifah_tauhid'
+                    ? "Unit 2 · Mabadi' & Ma'rifah"
+                    : lesson.category === 'iman_islam_alam'
+                    ? 'Unit 3 · Iman, Islam & Alam'
+                    : lesson.category === 'insan_kesihatan'
+                    ? 'Unit 1 · Insan & Kesihatan'
+                    : lesson.category === 'alam_laut_cuaca'
+                    ? 'Unit 2 · Air, Lautan & Cuaca'
+                    : lesson.category === 'falak_angkasa'
+                    ? 'Unit 3 · Falak & Angkasa'
+                    : lesson.category === 'ulum_al_quran'
+                    ? "Unit 1 · Pengantar 'Ulum al-Quran"
+                    : lesson.category === 'surah_akhirat_taklif'
+                    ? 'Unit 2 · Surah Kiamat & Penciptaan'
+                    : lesson.category === 'surah_tarbiyah_tazkiyah'
+                    ? 'Unit 3 · Tarbiyah, Jiwa & Sejarah'
+                    : lesson.category === 'surah_qisar_muawwidhat'
+                    ? "Unit 4 · Surah Pendek & Mu'awwidhat"
+                    : lesson.category === 'ghazawat_diplomasi'
+                    ? 'Unit 1 · Diplomasi & Ghazawat (6H–9H)'
+                    : lesson.category === 'wada_akhlak_nabawi'
+                    ? "Unit 2 · Haji Wada', Kewafatan & Akhlak Kenabian"
+                    : lesson.category === 'tokoh_sahabat'
+                    ? 'Unit 3 · Biografi 7 Sahabat Agung'
+                    : lesson.category === 'kitab_zakat'
+                    ? 'Unit 1 · Kitab Ahkam al-Zakah (m.s. 1–18)'
+                    : lesson.category === 'kitab_nikah'
+                    ? 'Unit 2 · Kitab Ahkam al-Nikah (m.s. 19–56)'
+                    : lesson.category === 'maarif'
+                    ? 'Unit 3 · Al-Nakirah wal-Ma\'arif'
+                    : lesson.category === 'jumlah_ismiyyah'
+                    ? 'Unit 4 · Al-Jumlah al-Ismiyyah'
+                    : lesson.category === 'irab_bina' && lesson.id >= 3
+                    ? 'Unit 2 · Abwab al-I\'rab bil-Niyabah'
+                    : 'Unit 1 · Muqaddimat al-Nahwi'}
                 </span>
               </span>
               <span className="flex flex-wrap items-center gap-2 tabular-nums">
                 <span>
-                  Buku Teks {lesson.pageRange} · PDF {lesson.pdfPages}
+                  {bookMeta.pdfPath
+                    ? `Buku Teks ${lesson.pageRange} · PDF ${lesson.pdfPages}`
+                    : `Buku Teks ${lesson.pageRange}`}
                 </span>
-                {isNahu && onOpenPdfModal && lesson.startBookPage && (
+                {Boolean(bookMeta.pdfPath) &&
+                  (isNahu || isTafsirIlmi || isTafsirNasafi || isSirah || isFeqah) &&
+                  onOpenPdfModal &&
+                  lesson.startBookPage && (
                   <>
                     <span aria-hidden="true">·</span>
                     <button
@@ -747,35 +843,64 @@ export const LessonWorkspaceView: React.FC<LessonWorkspaceViewProps> = ({
               <div
                 role="tablist"
                 aria-label="Modul pelajaran"
-                className="flex flex-wrap gap-1.5 min-h-[34px]"
+                className="flex flex-wrap gap-2 min-h-[36px] overflow-visible"
               >
                 {moduleTabs.map((tab, idx) => {
                   const isSelected = activeTab === tab.id;
                   const isRevealed = idx < revealedCount;
-                  const isJustArrived = justArrivedIdx === idx;
+                  const isBursting = burstingIndices.includes(idx);
                   return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isSelected}
-                      onClick={() => handleTabClick(tab.id, idx)}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-[transform,opacity,background-color,color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        isRevealed
-                          ? 'opacity-100 translate-y-0 scale-100'
-                          : 'opacity-0 translate-y-2.5 scale-90 pointer-events-none'
-                      } ${
-                        isJustArrived
-                          ? 'ring-2 ring-[#92641E]/60 shadow-md scale-[1.06]'
-                          : ''
-                      } ${
-                        isSelected
-                          ? 'bg-[#14532D] text-[#FBF8F1]'
-                          : 'bg-[#FBF8F1] text-[#625B4F] border border-[#E5DEC9] hover:text-[#1F1D1A]'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
+                    <div key={tab.id} className="relative overflow-visible">
+                      {isBursting && (
+                        <span
+                          key={`fc-${revealSeed}-${lesson.id}-${idx}`}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 z-20 overflow-visible"
+                        >
+                          <span className="firecracker-flash" />
+                          <span className="firecracker-ring" />
+                          <span className="firecracker-spark firecracker-spark-0" />
+                          <span className="firecracker-spark firecracker-spark-1" />
+                          <span className="firecracker-spark firecracker-spark-2" />
+                          <span className="firecracker-spark firecracker-spark-3" />
+                          <span className="firecracker-spark firecracker-spark-4" />
+                          <span className="firecracker-spark firecracker-spark-5" />
+                          <span className="firecracker-spark firecracker-spark-6" />
+                          <span className="firecracker-spark firecracker-spark-7" />
+                          <span className="firecracker-spark firecracker-spark-8" />
+                          <span className="firecracker-spark firecracker-spark-9" />
+                          <span className="firecracker-spark firecracker-spark-10" />
+                          <span className="firecracker-spark firecracker-spark-11" />
+                          <span className="firecracker-ember firecracker-ember-0" />
+                          <span className="firecracker-ember firecracker-ember-1" />
+                          <span className="firecracker-ember firecracker-ember-2" />
+                          <span className="firecracker-ember firecracker-ember-3" />
+                          <span className="firecracker-ember firecracker-ember-4" />
+                          <span className="firecracker-ember firecracker-ember-5" />
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        onClick={() => handleTabClick(tab.id, idx)}
+                        className={`relative z-10 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-[transform,opacity,background-color,color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                          isRevealed
+                            ? 'opacity-100 translate-y-0 scale-100'
+                            : 'opacity-0 translate-y-2.5 scale-75 pointer-events-none'
+                        } ${
+                          isBursting
+                            ? 'firecracker-tab-pop ring-2 ring-[#F59E0B]/80 shadow-md'
+                            : ''
+                        } ${
+                          isSelected
+                            ? 'bg-[#14532D] text-[#FBF8F1]'
+                            : 'bg-[#FBF8F1] text-[#625B4F] border border-[#E5DEC9] hover:text-[#1F1D1A]'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    </div>
                   );
                 })}
               </div>
@@ -899,36 +1024,50 @@ export const LessonWorkspaceView: React.FC<LessonWorkspaceViewProps> = ({
                           className="space-y-2.5 pb-4 last:pb-0 border-b last:border-b-0 border-[#E5DEC9]/60"
                         >
                           {prefs.readingMode !== 'malay' && (
-                            <div className="flex items-start justify-between gap-2">
-                              {onSpeakArabicText && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    onSpeakArabicText(
-                                      arPara,
-                                      `${section.headingMalay} · Perenggan ${idx + 1}`
-                                    )
-                                  }
-                                  title="Dengar perenggan Arab (Paparan 300% Tashkeel)"
-                                  aria-label={`Dengar perenggan Arab ${idx + 1}`}
-                                  className="mt-2 rounded-md border border-[#E5DEC9] bg-[#FBF8F1] p-1.5 text-[#14532D] hover:border-[#14532D] shrink-0 cursor-pointer"
+                            <div className="space-y-1">
+                              <div className="flex items-start justify-between gap-2">
+                                {onSpeakArabicText && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      onSpeakArabicText(
+                                        arPara,
+                                        `${section.headingMalay} · Perenggan ${idx + 1}`
+                                      )
+                                    }
+                                    title="Dengar perenggan Arab (Paparan 300% Tashkeel)"
+                                    aria-label={`Dengar perenggan Arab ${idx + 1}`}
+                                    className="mt-2 rounded-md border border-[#E5DEC9] bg-[#FBF8F1] p-1.5 text-[#14532D] hover:border-[#14532D] shrink-0 cursor-pointer"
+                                  >
+                                    <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </button>
+                                )}
+                                <p
+                                  data-karaoke-seg={arSegId}
+                                  className="flex-1 font-arabic text-[#1F1D1A] leading-[2.05] text-right"
+                                  style={{ fontSize: `${arabicParagraphPx}px` }}
                                 >
-                                  <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                </button>
-                              )}
-                              <p
-                                data-karaoke-seg={arSegId}
-                                className="flex-1 font-arabic text-[#1F1D1A] leading-[2.05] text-right"
-                                style={{ fontSize: `${arabicParagraphPx}px` }}
-                              >
-                                <KaraokeText
-                                  text={arPara}
-                                  isArabic
-                                  showHarakat={prefs.showHarakat}
-                                  activeWordIdx={getActiveWordIdxFor(arSegId)}
-                                />
-                              </p>
+                                  <KaraokeText
+                                    text={arPara}
+                                    isArabic
+                                    showHarakat={prefs.showHarakat}
+                                    activeWordIdx={getActiveWordIdxFor(arSegId)}
+                                  />
+                                </p>
+                              </div>
+                              <QuranMp3Links
+                                text={arPara}
+                                onPlayVerse={onSpeakArabicText}
+                                compact
+                              />
                             </div>
+                          )}
+                          {prefs.readingMode === 'malay' && (
+                            <QuranMp3Links
+                              text={arPara}
+                              onPlayVerse={onSpeakArabicText}
+                              compact
+                            />
                           )}
                           {prefs.readingMode !== 'arabic' && msPara && (
                             <p
@@ -1009,6 +1148,13 @@ export const LessonWorkspaceView: React.FC<LessonWorkspaceViewProps> = ({
                             })}
                           </ul>
                         )}
+                      {section.bulletPointsArabic && (
+                        <QuranMp3Links
+                          text={section.bulletPointsArabic.join('\n')}
+                          onPlayVerse={onSpeakArabicText}
+                          compact
+                        />
+                      )}
                     </div>
                   )}
 
@@ -1025,6 +1171,16 @@ export const LessonWorkspaceView: React.FC<LessonWorkspaceViewProps> = ({
                 <h2 className="font-display text-xl font-semibold text-[#1F1D1A] pb-3 border-b border-[#E5DEC9]">
                   {isNahu
                     ? 'Istilah Nahu & Kosa Kata Penting'
+                    : isTauhid
+                    ? 'Istilah Tauhid, Kalam & Firaq Penting'
+                    : isTafsirNasafi
+                    ? 'Mufradat, Balaghah & Istilah Tafsir'
+                    : isTafsirIlmi
+                    ? 'Mufradat & Istilah Penting'
+                    : isSirah
+                    ? 'Mufradat & Istilah Sirah'
+                    : isFeqah
+                    ? 'Istilah Fiqh & Kosa Kata'
                     : 'Kosa Kata & Istilah Penting (Hawamish)'}
                 </h2>
                 <div className="mt-4 divide-y divide-[#E5DEC9]">
@@ -1160,7 +1316,9 @@ export const LessonWorkspaceView: React.FC<LessonWorkspaceViewProps> = ({
                               onSpeakArabicText(
                                 ev.arabicText,
                                 `${evPrefix} ${idx + 1} · ${ev.sourceMalay}`,
-                                ev.type === 'quran' ? ev.sourceMalay : undefined
+                                ev.type === 'quran'
+                                  ? `${ev.sourceMalay} · ${ev.sourceArabic}`
+                                  : undefined
                               )
                             }
                             className="inline-flex items-center gap-1 rounded-md border border-[#E5DEC9] bg-[#FBF8F1] px-2 py-1 text-[11px] font-medium text-[#14532D] hover:border-[#14532D] cursor-pointer"
@@ -1211,6 +1369,16 @@ export const LessonWorkspaceView: React.FC<LessonWorkspaceViewProps> = ({
                         />
                       </p>
                     </div>
+
+                    <QuranMp3Links
+                      text={ev.arabicText}
+                      fallbackSourceLabel={
+                        ev.type === 'quran'
+                          ? `${ev.sourceMalay} · ${ev.sourceArabic}`
+                          : undefined
+                      }
+                      onPlayVerse={onSpeakArabicText}
+                    />
                   </article>
                 );
               })}
@@ -1271,6 +1439,11 @@ export const LessonWorkspaceView: React.FC<LessonWorkspaceViewProps> = ({
                           />
                         </p>
                         <p className="text-sm text-[#625B4F]">{model.contextMalay}</p>
+                        <QuranMp3Links
+                          text={model.sentenceArabic}
+                          onPlayVerse={onSpeakArabicText}
+                          compact
+                        />
                       </div>
 
                       <div className="divide-y divide-[#E5DEC9] rounded-xl border border-[#E5DEC9] overflow-hidden">
@@ -1405,7 +1578,17 @@ export const LessonWorkspaceView: React.FC<LessonWorkspaceViewProps> = ({
             ) : (
               <span className="text-xs text-[#625B4F]">
                 {isNahu
-                  ? 'Tamat Unit 1 Interaktif (Bab 03–10 di Kandungan & PDF)'
+                  ? 'Tamat Bab 10 (Semua 10 Bab Lengkap)'
+                  : isTauhid
+                  ? 'Tamat Bab 07 (Semua 7 Bab Lengkap)'
+                  : isTafsirIlmi
+                  ? 'Tamat Topik 10 (Semua 10 Topik Lengkap)'
+                  : isTafsirNasafi
+                  ? 'Tamat Pelajaran 38 (Semua 38 Pelajaran Lengkap)'
+                  : isSirah
+                  ? 'Tamat Pelajaran 17 (Semua 17 Pelajaran Lengkap)'
+                  : isFeqah
+                  ? 'Tamat Pelajaran 11 (Semua 11 Pelajaran Lengkap)'
                   : 'Tamat Bab 15'}
               </span>
             )}

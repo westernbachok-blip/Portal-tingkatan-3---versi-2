@@ -1,0 +1,25 @@
+import {
+  FEQAH_EXERCISES_PART_1,
+  FEQAH_FLASHCARDS_PART_1,
+  FEQAH_QUIZZES_PART_1,
+} from './feqahAssessmentsPart1';
+import {
+  FEQAH_EXERCISES_PART_2,
+  FEQAH_FLASHCARDS_PART_2,
+  FEQAH_QUIZZES_PART_2,
+} from './feqahAssessmentsPart2';
+
+export const ALL_FEQAH_EXERCISES = [
+  ...FEQAH_EXERCISES_PART_1,
+  ...FEQAH_EXERCISES_PART_2,
+];
+
+export const ALL_FEQAH_FLASHCARDS = [
+  ...FEQAH_FLASHCARDS_PART_1,
+  ...FEQAH_FLASHCARDS_PART_2,
+];
+
+export const ALL_FEQAH_QUIZZES = [
+  ...FEQAH_QUIZZES_PART_1,
+  ...FEQAH_QUIZZES_PART_2,
+];

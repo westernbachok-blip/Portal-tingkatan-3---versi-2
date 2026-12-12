@@ -42,7 +42,21 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           {activeView === 'portal'
             ? 'Portal Tingkatan 3'
-            : `Portal Tingkatan 3 · ${subjectId === 'nahu' ? 'Nahu' : 'Akhlak'}`}
+            : `Portal Tingkatan 3 · ${
+                subjectId === 'nahu'
+                  ? 'Nahu'
+                  : subjectId === 'tauhid'
+                  ? 'Tauhid'
+                  : subjectId === 'tafsir-ilmi'
+                  ? 'Tafsir Ilmi'
+                  : subjectId === 'tafsir-nasafi'
+                  ? 'Tafsir Nasafi'
+                  : subjectId === 'sirah'
+                  ? 'Sirah Nabawiah'
+                  : subjectId === 'feqah'
+                  ? 'Feqah'
+                  : 'Akhlak'
+              }`}
         </button>
 
         {/* Zone 2: concise single-line nav links */}
